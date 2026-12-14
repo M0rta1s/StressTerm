@@ -17,8 +17,11 @@ import webbrowser
 
 from stressterm import __version__
 from stressterm.engine import (
+    DEFAULT_MAX_LOG_BYTES,
+    DEFAULT_MAX_LOG_MB,
     AnomalyDetector,
     AnomalyRule,
+    DiskLogStore,
     FilterConfig,
     LogEntry,
     ProcessRunner,
@@ -87,7 +90,9 @@ def _format_bytes(num_bytes: int) -> str:
         return f"{num_bytes} B"
     if num_bytes < 1024 * 1024:
         return f"{num_bytes / 1024:.1f} KB"
-    return f"{num_bytes / (1024 * 1024):.2f} MB"
+    if num_bytes < 1024 * 1024 * 1024:
+        return f"{num_bytes / (1024 * 1024):.2f} MB"
+    return f"{num_bytes / (1024 * 1024 * 1024):.2f} GB"
 
 def _app_base_dir() -> str:
     if getattr(sys, "frozen", False):
@@ -449,10 +454,12 @@ class SettingsDialog(tk.Toplevel):
         auto_save_serial_log: bool = True,
         serial_log_dir: str = "",
         on_save_serial: Optional[Callable[[bool, str], None]] = None,
+        max_log_size_mb: int = DEFAULT_MAX_LOG_MB,
+        on_save_log_limit: Optional[Callable[[int], None]] = None,
     ) -> None:
         super().__init__(parent)
         self.title(f"设置 · StressTerm V{__version__}")
-        self.geometry("640x510")
+        self.geometry("640x548")
         self.resizable(False, False)
         self.configure(bg=COLORS["ground"])
         self.transient(parent)
@@ -468,12 +475,14 @@ class SettingsDialog(tk.Toplevel):
         self._on_open_anomaly_rules = on_open_anomaly_rules
         self._on_save = on_save
         self._on_save_serial = on_save_serial
+        self._on_save_log_limit = on_save_log_limit
         self._github_icon_img: Optional[tk.PhotoImage] = _load_github_icon(34)
 
         self.auto_pause_var = tk.BooleanVar(value=auto_pause_on_exit)
         self.auto_save_serial_var = tk.BooleanVar(value=auto_save_serial_log)
         self.serial_log_dir_var = tk.StringVar(value=serial_log_dir or DEFAULT_SERIAL_LOG_DIR)
         self.max_logs_var = tk.StringVar(value=str(max_log_entries))
+        self.max_log_mb_var = tk.StringVar(value=str(max_log_size_mb))
         self.github_url_var = tk.StringVar(value=github_url or DEFAULT_GITHUB_URL)
 
         self._build_ui()
@@ -538,10 +547,17 @@ class SettingsDialog(tk.Toplevel):
         ).pack(side="left", padx=(6, 0))
 
         row_buf = tk.Frame(gen_body, bg=COLORS["surface"])
-        row_buf.pack(fill="x")
+        row_buf.pack(fill="x", pady=(0, 8))
         tk.Label(row_buf, text="最大内存日志保留行数", bg=COLORS["surface"], fg=COLORS["text_secondary"], font=ui_font).pack(side="left", padx=(0, 8))
         buf_wrap, _ = _make_input(row_buf, self.max_logs_var, font=mono_small, width=10)
         buf_wrap.pack(side="left")
+        tk.Label(
+            row_buf,
+            text="0 = 不限行数（按大小上限自动淘汰）",
+            bg=COLORS["surface"],
+            fg=COLORS["text_muted"],
+            font=ui_font,
+        ).pack(side="left", padx=(8, 0))
 
         _make_button(
             row_buf,
@@ -552,6 +568,19 @@ class SettingsDialog(tk.Toplevel):
             padx=10,
             pady=3,
         ).pack(side="right")
+
+        row_disk = tk.Frame(gen_body, bg=COLORS["surface"])
+        row_disk.pack(fill="x")
+        tk.Label(row_disk, text="单模式日志储存上限 (MB)", bg=COLORS["surface"], fg=COLORS["text_secondary"], font=ui_font).pack(side="left", padx=(0, 8))
+        disk_wrap, _ = _make_input(row_disk, self.max_log_mb_var, font=mono_small, width=10)
+        disk_wrap.pack(side="left")
+        tk.Label(
+            row_disk,
+            text="默认 1024 MB (1 GB)，脚本压测 / 串口终端各自独立",
+            bg=COLORS["surface"],
+            fg=COLORS["text_muted"],
+            font=ui_font,
+        ).pack(side="left", padx=(8, 0))
 
         # --- Section 2: GitHub Profile Card ---
         gh_card = tk.Frame(self, bg=COLORS["surface"], highlightbackground=COLORS["border"], highlightthickness=1)
@@ -654,15 +683,25 @@ class SettingsDialog(tk.Toplevel):
 
     def _save(self) -> None:
         try:
-            max_logs = max(1000, int(self.max_logs_var.get().strip()))
+            raw_max_logs = int(self.max_logs_var.get().strip())
+            if raw_max_logs < 0:
+                raise ValueError
+            max_logs = 0 if raw_max_logs == 0 else max(1000, raw_max_logs)
         except ValueError:
-            messagebox.showerror("参数无效", "最大内存日志保留行数必须是大于等于 1000 的整数。", parent=self)
+            messagebox.showerror("参数无效", "最大内存日志保留行数必须是 0（不限）或大于等于 1000 的整数。", parent=self)
+            return
+        try:
+            max_log_mb = max(1, int(self.max_log_mb_var.get().strip()))
+        except ValueError:
+            messagebox.showerror("参数无效", "单模式日志储存上限 (MB) 必须是大于等于 1 的整数。", parent=self)
             return
         url = self.github_url_var.get().strip() or DEFAULT_GITHUB_URL
         self._on_save(self.auto_pause_var.get(), max_logs, url)
         if self._on_save_serial is not None:
             log_dir = self.serial_log_dir_var.get().strip() or DEFAULT_SERIAL_LOG_DIR
             self._on_save_serial(self.auto_save_serial_var.get(), log_dir)
+        if self._on_save_log_limit is not None:
+            self._on_save_log_limit(max_log_mb)
         self.destroy()
 
 
@@ -675,6 +714,7 @@ class ModeWorkspace:
     filter_config: FilterConfig
     watch_rules: list[WatchRule] = field(default_factory=list)
     log_entries: list[LogEntry] = field(default_factory=list)
+    log_store: Optional[DiskLogStore] = None
     anomaly_entries: list[LogEntry] = field(default_factory=list)
     line_to_text_row: dict[int, int] = field(default_factory=dict)
     anomaly_line_map: dict[int, int] = field(default_factory=dict)
@@ -685,6 +725,7 @@ class ModeWorkspace:
     progress_detail: str = ""
     autoscroll: bool = True
     pending_scroll_end: bool = False
+    pending_trim_by_size: bool = False
 
     term_frame: Optional[tk.Frame] = None
     term_text: Optional[tk.Text] = None
@@ -697,7 +738,8 @@ class ModeWorkspace:
 class StressTerminalApp:
     """Main desktop stress-testing terminal application."""
 
-    MAX_LOG_ENTRIES = 60000
+    MAX_LOG_ENTRIES = 0  # 0 = 不限行数，按单模式储存大小上限（默认 1 GB）自动淘汰
+    DEFAULT_MAX_LOG_MB = DEFAULT_MAX_LOG_MB
 
     def __init__(
         self,
@@ -737,17 +779,28 @@ class StressTerminalApp:
         # Core state
         self.event_queue: queue.Queue[dict] = queue.Queue()
         self.active_mode: str = "script"  # "script" or "serial"
+        self.max_log_size_mb: int = self.DEFAULT_MAX_LOG_MB
+        logstore_root = os.path.abspath(session_dir)
+        instance_tag = f"{os.getpid()}_{id(self)}"
         self._workspaces: dict[str, ModeWorkspace] = {
             "script": ModeWorkspace(
                 mode="script",
                 anomaly_detector=AnomalyDetector(),
                 filter_config=FilterConfig(),
+                log_store=DiskLogStore(
+                    storage_dir=os.path.join(logstore_root, f"logstore_script_{instance_tag}"),
+                    max_bytes=self.max_log_bytes,
+                ),
                 progress_detail="等待启动脚本",
             ),
             "serial": ModeWorkspace(
                 mode="serial",
                 anomaly_detector=AnomalyDetector(),
                 filter_config=FilterConfig(),
+                log_store=DiskLogStore(
+                    storage_dir=os.path.join(logstore_root, f"logstore_serial_{instance_tag}"),
+                    max_bytes=self.max_log_bytes,
+                ),
                 progress_detail="等待打开串口",
             ),
         }
@@ -756,6 +809,7 @@ class StressTerminalApp:
         self.runner = ProcessRunner(
             on_event=lambda ev: self._enqueue_mode_event("script", ev),
             session_dir=session_dir,
+            max_stream_bytes=self.max_log_bytes,
         )
         self.serial_runner = SerialRunner(
             on_event=lambda ev: self._enqueue_mode_event("serial", ev),
@@ -828,6 +882,7 @@ class StressTerminalApp:
         self._drain_after_id = self.root.after(40, self._drain_events)
         self._clock_after_id = self.root.after(100, self._tick_status_clock)
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.root.bind("<Destroy>", self._on_root_destroy, add="+")
 
         if autorun and self.active_mode == "script" and self.cmd_var.get().strip():
             self.root.after(200, self.start_run)
@@ -860,6 +915,10 @@ class StressTerminalApp:
     @property
     def filter_config(self) -> FilterConfig:
         return self._ws().filter_config
+
+    @property
+    def max_log_bytes(self) -> int:
+        return self.max_log_size_mb * 1024 * 1024
 
     @property
     def log_entries(self) -> list[LogEntry]:
@@ -1569,7 +1628,16 @@ class StressTerminalApp:
             fg=COLORS["text_muted"],
             font=self.mono_small,
         )
-        self.line_count_lbl.pack(side="right", padx=8)
+        self.line_count_lbl.pack(side="right", padx=(4, 8))
+
+        self.log_size_lbl = tk.Label(
+            filter_bar2,
+            text=f"储存 0 B / {_format_bytes(self.max_log_bytes)}",
+            bg=COLORS["surface"],
+            fg=COLORS["text_muted"],
+            font=self.mono_small,
+        )
+        self.log_size_lbl.pack(side="right", padx=(8, 4))
 
         tk.Frame(parent, height=1, bg=COLORS["border"]).pack(fill="x")
 
@@ -2132,6 +2200,7 @@ class StressTerminalApp:
         self.filter_err_lbl.configure(text=err)
         self._sync_quick_mode_styles()
         self.line_count_lbl.configure(text=f"{cur_ws.visible_count} / {len(cur_ws.log_entries)} 行")
+        self._update_log_size_label(mode)
         self.anom_title_lbl.configure(
             text=f"异常自动保留 ({len(cur_ws.anomaly_entries)})",
             fg=COLORS["red"] if len(cur_ws.anomaly_entries) > 0 else COLORS["text"],
@@ -3024,6 +3093,7 @@ class StressTerminalApp:
         if self.active_mode in line_dirty_modes:
             cur_ws = self._ws(self.active_mode)
             self.line_count_lbl.configure(text=f"{cur_ws.visible_count} / {len(cur_ws.log_entries)} 行")
+            self._update_log_size_label(self.active_mode)
 
         for dirty_mode in watch_dirty_modes:
             self._refresh_watch_table(mode=dirty_mode)
@@ -3106,7 +3176,14 @@ class StressTerminalApp:
         )
 
         ws.log_entries.append(entry)
-        if len(ws.log_entries) > self.max_log_entries:
+        evicted_by_size = 0
+        if ws.log_store is not None:
+            evicted_by_size = ws.log_store.append(f"[{entry.timestamp}] #{entry.line_no} {entry.text}")
+        if evicted_by_size > 0 and ws.log_entries:
+            drop = min(evicted_by_size, len(ws.log_entries))
+            del ws.log_entries[:drop]
+            ws.pending_trim_by_size = True
+        if self.max_log_entries > 0 and len(ws.log_entries) > self.max_log_entries:
             drop = len(ws.log_entries) - self.max_log_entries
             del ws.log_entries[:drop]
 
@@ -3127,7 +3204,31 @@ class StressTerminalApp:
 
         if term_batch is None and target_mode == self.active_mode:
             self.line_count_lbl.configure(text=f"{ws.visible_count} / {len(ws.log_entries)} 行")
+            self._update_log_size_label(target_mode)
         return bool(matched_watches)
+
+    def _trim_terminal_widget_by_entries(self, ws: ModeWorkspace, t_widget: tk.Text) -> None:
+        if not ws.log_entries:
+            t_widget.delete("1.0", "end")
+            ws.line_to_text_row.clear()
+            ws.visible_count = 0
+            return
+        min_ln = ws.log_entries[0].line_no
+        keep_rows = [r for ln, r in ws.line_to_text_row.items() if ln >= min_ln]
+        if not keep_rows:
+            t_widget.delete("1.0", "end")
+            ws.line_to_text_row.clear()
+            ws.visible_count = 0
+            return
+        keep_row = min(keep_rows)
+        if keep_row > 1:
+            excess = keep_row - 1
+            t_widget.delete("1.0", f"{excess + 1}.0")
+            removed = sum(1 for r in ws.line_to_text_row.values() if r <= excess)
+            ws.visible_count = max(0, ws.visible_count - removed)
+            ws.line_to_text_row = {
+                ln: r - excess for ln, r in ws.line_to_text_row.items() if r > excess
+            }
 
     def _flush_terminal_batch(self, mode: str, items: list[tuple[LogEntry, str]]) -> None:
         ws = self._ws(mode)
@@ -3141,12 +3242,16 @@ class StressTerminalApp:
             t_widget.insert("end", prefix, ("ts",), entry.text + "\n", (tag,))
             row_num += 1 + entry.text.count("\n")
 
-        if row_num > self.max_log_entries + 1000:
+        if self.max_log_entries > 0 and row_num > self.max_log_entries + 1000:
             excess = row_num - self.max_log_entries
             t_widget.delete("1.0", f"{excess + 1}.0")
             ws.line_to_text_row = {
                 ln: r - excess for ln, r in ws.line_to_text_row.items() if r > excess
             }
+
+        if ws.pending_trim_by_size:
+            ws.pending_trim_by_size = False
+            self._trim_terminal_widget_by_entries(ws, t_widget)
 
         if ws.autoscroll:
             if mode == self.active_mode:
@@ -3286,14 +3391,27 @@ class StressTerminalApp:
         if target_mode == self.active_mode:
             self.line_count_lbl.configure(text=f"{ws.visible_count} / {len(ws.log_entries)} 行")
 
+    def _update_log_size_label(self, mode: Optional[str] = None) -> None:
+        target_mode = mode or self.active_mode
+        if target_mode != self.active_mode or not hasattr(self, "log_size_lbl"):
+            return
+        ws = self._ws(target_mode)
+        used = ws.log_store.total_bytes if ws.log_store is not None else 0
+        cap = ws.log_store.max_bytes if ws.log_store is not None else self.max_log_bytes
+        self.log_size_lbl.configure(text=f"储存 {_format_bytes(used)} / {_format_bytes(cap)}")
+
     def clear_logs(self) -> None:
-        self.log_entries.clear()
-        self.line_to_text_row.clear()
-        self.visible_count = 0
+        ws = self._ws()
+        ws.log_entries.clear()
+        if ws.log_store is not None:
+            ws.log_store.clear()
+        ws.line_to_text_row.clear()
+        ws.visible_count = 0
         self.term_text.configure(state="normal")
         self.term_text.delete("1.0", "end")
         self.term_text.configure(state="disabled")
         self.line_count_lbl.configure(text="0 / 0 行")
+        self._update_log_size_label()
 
     def _clear_anomalies(self) -> None:
         self.anomaly_entries.clear()
@@ -3580,6 +3698,8 @@ class StressTerminalApp:
             auto_save_serial_log=self.auto_save_serial_log,
             serial_log_dir=self.serial_log_dir or DEFAULT_SERIAL_LOG_DIR,
             on_save_serial=self._apply_serial_settings,
+            max_log_size_mb=self.max_log_size_mb,
+            on_save_log_limit=self._apply_log_limit,
         )
 
     def _apply_settings(self, auto_pause: bool, max_logs: int, github_url: str) -> None:
@@ -3590,6 +3710,24 @@ class StressTerminalApp:
     def _apply_serial_settings(self, auto_save: bool, log_dir: str) -> None:
         self.auto_save_serial_log = auto_save
         self.serial_log_dir = log_dir
+
+    def _apply_log_limit(self, max_log_mb: int) -> None:
+        self.max_log_size_mb = max(1, int(max_log_mb))
+        cap_bytes = self.max_log_bytes
+        for mode_key, ws in self._workspaces.items():
+            if ws.log_store is not None:
+                evicted = ws.log_store.set_max_bytes(cap_bytes)
+                if evicted > 0 and ws.log_entries:
+                    drop = min(evicted, len(ws.log_entries))
+                    del ws.log_entries[:drop]
+                    if ws.term_text is not None:
+                        ws.term_text.configure(state="normal")
+                        self._trim_terminal_widget_by_entries(ws, ws.term_text)
+                        ws.term_text.configure(state="disabled")
+                    if mode_key == self.active_mode:
+                        self.line_count_lbl.configure(text=f"{ws.visible_count} / {len(ws.log_entries)} 行")
+        self.runner.set_max_stream_bytes(cap_bytes)
+        self._update_log_size_label()
 
     def _open_anomaly_rules(self) -> None:
         ws = self._ws()
@@ -3620,6 +3758,7 @@ class StressTerminalApp:
             "auto_save_serial_log": self.auto_save_serial_log,
             "serial_log_dir": self.serial_log_dir,
             "max_log_entries": self.max_log_entries,
+            "max_log_size_mb": self.max_log_size_mb,
             "github_url": self.github_url,
             "anomaly_rules": [r.to_dict() for r in ws_script.anomaly_detector.rules],
             "watch_rules": [w.to_dict() for w in ws_script.watch_rules],
@@ -3717,9 +3856,15 @@ class StressTerminalApp:
                 self.auto_save_serial_log = bool(data["auto_save_serial_log"])
             if data.get("serial_log_dir"):
                 self.serial_log_dir = str(data["serial_log_dir"])
-            if data.get("max_log_entries"):
+            if "max_log_entries" in data and data["max_log_entries"] is not None:
                 try:
-                    self.max_log_entries = max(1000, int(data["max_log_entries"]))
+                    raw_max = int(data["max_log_entries"])
+                    self.max_log_entries = 0 if raw_max <= 0 else max(1000, raw_max)
+                except (TypeError, ValueError):
+                    pass
+            if data.get("max_log_size_mb"):
+                try:
+                    self._apply_log_limit(max(1, int(data["max_log_size_mb"])))
                 except (TypeError, ValueError):
                     pass
             if data.get("github_url"):
@@ -3801,7 +3946,7 @@ class StressTerminalApp:
         except Exception:
             pass
 
-    def _build_report_lines(self, mode: str) -> list[str]:
+    def _build_report_header_lines(self, mode: str) -> list[str]:
         ws = self._ws(mode)
         if mode == "serial":
             elapsed = (
@@ -3825,12 +3970,19 @@ class StressTerminalApp:
             )
             mode_line = f"模式: 脚本压测 | 命令: {self.cmd_var.get()}"
             detail_line = ws.progress_detail
+        store = ws.log_store
+        stored_lines = store.total_lines if (store is not None and store.total_lines > 0) else len(ws.log_entries)
+        size_info = (
+            f" | 储存大小: {_format_bytes(store.total_bytes)} / {_format_bytes(store.max_bytes)}"
+            if store is not None
+            else ""
+        )
         lines = [
             f"================ StressTerm V{__version__} 压测报告 ================",
             mode_line,
             f"运行时间: {format_duration(elapsed)}",
             f"执行进度: {ws.overall_pct:.1f}% ({detail_line})",
-            f"总日志行数: {len(ws.log_entries)} | 异常数: {len(ws.anomaly_entries)}",
+            f"总日志行数: {stored_lines} | 异常数: {len(ws.anomaly_entries)}{size_info}",
             "",
             "--- 词条监控汇总 ---",
         ]
@@ -3845,9 +3997,29 @@ class StressTerminalApp:
         for a in ws.anomaly_entries:
             lines.append(f"  [{a.timestamp}] #{a.line_no} [{a.anomaly_rule}] {a.text}")
         lines.extend(["", "--- 完整终端日志 ---"])
+        if store is not None and store.dropped_lines > 0:
+            lines.append(
+                f"[提示] 日志超出储存上限 {_format_bytes(store.max_bytes)}，已自动滚动淘汰最早的 {store.dropped_lines} 行。"
+            )
+        return lines
+
+    def _build_report_lines(self, mode: str) -> list[str]:
+        ws = self._ws(mode)
+        lines = self._build_report_header_lines(mode)
         for e in ws.log_entries:
             lines.append(f"[{e.timestamp}] #{e.line_no} {e.text}")
         return lines
+
+    def _write_report_to_file(self, mode: str, path: str) -> None:
+        ws = self._ws(mode)
+        header_lines = self._build_report_header_lines(mode)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(header_lines) + "\n")
+            if ws.log_store is not None and ws.log_store.total_bytes > 0:
+                ws.log_store.write_to(f)
+            else:
+                for e in ws.log_entries:
+                    f.write(f"[{e.timestamp}] #{e.line_no} {e.text}\n")
 
     def _auto_save_serial_log(self) -> Optional[str]:
         if not self._serial_unsaved:
@@ -3856,12 +4028,13 @@ class StressTerminalApp:
         if not self.auto_save_serial_log or not self.serial_log_dir:
             return None
         ws_serial = self._ws("serial")
+        has_logs = bool(ws_serial.log_entries or (ws_serial.log_store and ws_serial.log_store.total_lines > 0))
         has_content = (
             self.serial_runner.rx_bytes > 0
             or self.serial_runner.tx_bytes > 0
             or any(e.stream != "system" for e in ws_serial.log_entries)
         )
-        if not ws_serial.log_entries or not has_content:
+        if not has_logs or not has_content:
             return None
 
         port_raw = self._serial_active_port or extract_port_device(self.serial_port_var.get()) or "serial"
@@ -3875,9 +4048,7 @@ class StressTerminalApp:
             while os.path.exists(path):
                 path = os.path.join(self.serial_log_dir, f"{base_name}_{idx}.log")
                 idx += 1
-            lines = self._build_report_lines("serial")
-            with open(path, "w", encoding="utf-8") as f:
-                f.write("\n".join(lines) + "\n")
+            self._write_report_to_file("serial", path)
             if self.root.winfo_exists():
                 self._append_system_line(f"串口日志已自动保存至: {path}", mode="serial")
             return path
@@ -3895,9 +4066,7 @@ class StressTerminalApp:
         )
         if not path:
             return
-        lines = self._build_report_lines(self.active_mode)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
+        self._write_report_to_file(self.active_mode, path)
         self._append_system_line(f"压测报告已导出至: {path}")
 
     def _save_session_checkpoint(self) -> None:
@@ -3981,6 +4150,11 @@ class StressTerminalApp:
         self._refresh_watch_table(mode="script")
 
         ws_script.log_entries = [LogEntry.from_dict(x) for x in data.get("log_entries", [])]
+        if ws_script.log_store is not None:
+            ws_script.log_store.clear()
+            for e in ws_script.log_entries:
+                ws_script.log_store.append(f"[{e.timestamp}] #{e.line_no} {e.text}")
+            self._update_log_size_label("script")
         ws_script.anomaly_entries = [LogEntry.from_dict(x) for x in data.get("anomaly_entries", [])]
         self._apply_filter_now(mode="script")
         for a in ws_script.anomaly_entries:
@@ -4022,6 +4196,13 @@ class StressTerminalApp:
                     pass
                 setattr(self, attr, None)
 
+    def _on_root_destroy(self, event: tk.Event) -> None:
+        if getattr(event, "widget", None) is not self.root:
+            return
+        for ws in self._workspaces.values():
+            if ws.log_store is not None:
+                ws.log_store.close(cleanup=True)
+
     def _on_close(self) -> None:
         self._cancel_scheduled_callbacks()
         if self.command_scheduler.is_running:
@@ -4052,6 +4233,9 @@ class StressTerminalApp:
                     json.dump(self._build_config_dict(), f, ensure_ascii=False, indent=2)
             except Exception:
                 pass
+        for ws in self._workspaces.values():
+            if ws.log_store is not None:
+                ws.log_store.close(cleanup=True)
         self.root.destroy()
 
 

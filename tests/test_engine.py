@@ -6,13 +6,17 @@ import os
 import queue
 import sys
 import tempfile
+import threading
 import time
 import tkinter as tk
 import unittest
 
 from stressterm.engine import (
+    DEFAULT_MAX_LOG_BYTES,
+    DEFAULT_MAX_LOG_MB,
     AnomalyDetector,
     AnomalyRule,
+    DiskLogStore,
     FilterConfig,
     LogEntry,
     ProcessRunner,
@@ -353,6 +357,209 @@ class TestTkAppSmoke(unittest.TestCase):
         finally:
             app._cancel_scheduled_callbacks()
             root.destroy()
+
+
+
+class TestDiskLogStoreAndCaps(unittest.TestCase):
+    def test_default_cap_is_1gb(self) -> None:
+        self.assertEqual(DEFAULT_MAX_LOG_MB, 1024)
+        self.assertEqual(DEFAULT_MAX_LOG_BYTES, 1024 * 1024 * 1024)
+
+    def test_disk_log_store_ring_eviction_and_utf8_stream(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store_dir = os.path.join(tmpdir, "ring_store")
+            store = DiskLogStore(storage_dir=store_dir, max_bytes=4096, segment_bytes=1024)
+            try:
+                for i in range(1, 201):
+                    store.append(f"[12:00:00.000] #{i} 中文压测日志 payload_{i:04d}_" + ("X" * 32))
+
+                self.assertLessEqual(store.total_bytes, 4096)
+                self.assertGreater(store.dropped_lines, 0)
+                self.assertGreater(store.total_lines, 0)
+
+                text = store.read_text()
+                self.assertIn("payload_0200_", text)
+                self.assertNotIn("payload_0001_", text)
+                self.assertIn("中文压测日志", text)
+
+                # Verify streaming to text file with tiny chunk_size preserves multi-byte UTF-8
+                out_txt = os.path.join(tmpdir, "out.txt")
+                with open(out_txt, "w", encoding="utf-8") as f:
+                    written = store.write_to(f, chunk_size=17)
+                self.assertEqual(written, store.total_bytes)
+                with open(out_txt, "r", encoding="utf-8") as f:
+                    self.assertEqual(f.read(), text)
+
+                # Lowering max_bytes immediately evicts oldest segments
+                store.set_max_bytes(2048)
+                self.assertLessEqual(store.total_bytes, 2048)
+
+                store.clear()
+                self.assertEqual(store.total_bytes, 0)
+                self.assertEqual(store.total_lines, 0)
+            finally:
+                store.close(cleanup=True)
+            self.assertFalse(os.path.exists(store_dir))
+
+    def test_process_runner_stream_file_cap(self) -> None:
+        events: list[dict] = []
+        done = threading.Event()
+
+        def on_event(ev: dict) -> None:
+            events.append(ev)
+            if ev.get("type") == "finished":
+                done.set()
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            runner = ProcessRunner(on_event=on_event, session_dir=tmpdir, max_stream_bytes=2048)
+            script = "import time; [print(f'line_{i:03d}_' + 'A'*80, flush=True) or time.sleep(0.005) for i in range(60)]"
+            runner.start(f'"{sys.executable}" -c "{script}"', repeat_count=1, cwd=".")
+            self.assertTrue(done.wait(timeout=10.0))
+
+            lines = [e["text"] for e in events if e.get("type") == "line"]
+            self.assertEqual(len(lines), 60)
+            self.assertTrue(lines[-1].startswith("line_059_"))
+            # Stream file was trimmed once consumed past max_stream_bytes
+            self.assertLess(os.path.getsize(runner._stdout_path), 2048)
+
+    def test_ui_dual_mode_1gb_default_and_disk_export_beyond_memory_limit(self) -> None:
+        import json
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = os.path.join(tmpdir, "cfg.json")
+            sess_dir = os.path.join(tmpdir, "streams")
+            serial_dir = os.path.join(tmpdir, "serial_logs")
+            root = tk.Tk()
+            root.withdraw()
+            try:
+                app = StressTerminalApp(
+                    root,
+                    config_path=cfg_path,
+                    session_path=None,
+                    session_dir=sess_dir,
+                    serial_log_dir=serial_dir,
+                )
+                # Both script & serial modes default to 1 GB (1024 MB)
+                self.assertEqual(app.max_log_size_mb, 1024)
+                self.assertEqual(app.max_log_bytes, 1024 * 1024 * 1024)
+                self.assertEqual(app._ws("script").log_store.max_bytes, 1024 * 1024 * 1024)
+                self.assertEqual(app._ws("serial").log_store.max_bytes, 1024 * 1024 * 1024)
+                self.assertEqual(app.runner.max_stream_bytes, 1024 * 1024 * 1024)
+
+                # Set small in-memory display cap (50 lines) and emit 120 lines in each mode
+                app.max_log_entries = 50
+                for i in range(1, 121):
+                    app._handle_log_line("stdout", f"script_entry_{i:03d}", mode="script")
+                    app._handle_log_line("serial_rx", f"serial_entry_{i:03d}", mode="serial")
+
+                # Memory buffer trimmed to 50, but DiskLogStore retains all 120 lines
+                self.assertEqual(len(app._ws("script").log_entries), 50)
+                self.assertEqual(len(app._ws("serial").log_entries), 50)
+                self.assertEqual(app._ws("script").log_store.total_lines, 120)
+                self.assertEqual(app._ws("serial").log_store.total_lines, 120)
+
+                # Export script report -> contains both oldest (#1) and newest (#120)
+                script_report = os.path.join(tmpdir, "script_report.txt")
+                app._write_report_to_file("script", script_report)
+                with open(script_report, "r", encoding="utf-8") as f:
+                    sc_content = f.read()
+                self.assertIn("script_entry_001", sc_content)
+                self.assertIn("script_entry_120", sc_content)
+                self.assertIn("1.00 GB", sc_content)
+
+                # Auto-save serial log -> contains both oldest (#1) and newest (#120)
+                app._serial_unsaved = True
+                saved_serial = app._auto_save_serial_log()
+                self.assertIsNotNone(saved_serial)
+                with open(saved_serial, "r", encoding="utf-8") as f:
+                    sr_content = f.read()
+                self.assertIn("serial_entry_001", sr_content)
+                self.assertIn("serial_entry_120", sr_content)
+
+                # SettingsDialog updates max_log_size_mb for both modes and persists on close
+                dlg = SettingsDialog(
+                    root,
+                    auto_pause_on_exit=app.auto_pause_on_exit,
+                    max_log_entries=app.max_log_entries,
+                    github_url=app.github_url,
+                    on_open_anomaly_rules=lambda: None,
+                    on_save=app._apply_settings,
+                    max_log_size_mb=app.max_log_size_mb,
+                    on_save_log_limit=app._apply_log_limit,
+                )
+                dlg.max_log_mb_var.set("512")
+                dlg._save()
+                self.assertEqual(app.max_log_size_mb, 512)
+                self.assertEqual(app._ws("script").log_store.max_bytes, 512 * 1024 * 1024)
+                self.assertEqual(app._ws("serial").log_store.max_bytes, 512 * 1024 * 1024)
+                self.assertEqual(app.runner.max_stream_bytes, 512 * 1024 * 1024)
+
+                app._on_close()
+                with open(cfg_path, "r", encoding="utf-8") as f:
+                    cfg = json.load(f)
+                self.assertEqual(cfg["max_log_size_mb"], 512)
+            finally:
+                try:
+                    if root.winfo_exists():
+                        app._cancel_scheduled_callbacks()
+                        root.destroy()
+                except Exception:
+                    pass
+
+
+    def test_unlimited_line_cap_evicts_by_byte_size_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sess_dir = os.path.join(tmpdir, "streams")
+            root = tk.Tk()
+            root.withdraw()
+            try:
+                app = StressTerminalApp(
+                    root,
+                    config_path=None,
+                    session_path=None,
+                    session_dir=sess_dir,
+                )
+                # Default is 0 (no fixed line cap, governed by byte size cap)
+                self.assertEqual(app.max_log_entries, 0)
+
+                # Shrink byte cap to 4096 bytes for fast verification
+                ws_script = app._ws("script")
+                ws_script.log_store.set_max_bytes(4096)
+
+                for i in range(1, 151):
+                    app._handle_log_line("stdout", f"row_{i:03d}_" + ("Z" * 48), mode="script")
+
+                self.assertLessEqual(ws_script.log_store.total_bytes, 4096)
+                self.assertGreater(ws_script.log_store.dropped_lines, 0)
+                # Memory entries and terminal widget stayed synced with byte-size eviction
+                self.assertEqual(len(ws_script.log_entries), ws_script.log_store.total_lines)
+                self.assertTrue(ws_script.log_entries[-1].text.startswith("row_150_"))
+                self.assertFalse(ws_script.log_entries[0].text.startswith("row_001_"))
+                term_content = ws_script.term_text.get("1.0", "end")
+                self.assertIn("row_150_", term_content)
+                self.assertNotIn("row_001_", term_content)
+
+                # SettingsDialog accepts 0 (unlimited)
+                dlg = SettingsDialog(
+                    root,
+                    auto_pause_on_exit=app.auto_pause_on_exit,
+                    max_log_entries=25000,
+                    github_url=app.github_url,
+                    on_open_anomaly_rules=lambda: None,
+                    on_save=app._apply_settings,
+                    max_log_size_mb=app.max_log_size_mb,
+                    on_save_log_limit=app._apply_log_limit,
+                )
+                dlg.max_logs_var.set("0")
+                dlg._save()
+                self.assertEqual(app.max_log_entries, 0)
+            finally:
+                try:
+                    if root.winfo_exists():
+                        app._cancel_scheduled_callbacks()
+                        root.destroy()
+                except Exception:
+                    pass
 
 
 if __name__ == "__main__":

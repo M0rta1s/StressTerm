@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -26,6 +27,9 @@ from stressterm.proc_utils import (
     terminate_process_tree,
 )
 
+
+DEFAULT_MAX_LOG_MB = 1024
+DEFAULT_MAX_LOG_BYTES = DEFAULT_MAX_LOG_MB * 1024 * 1024  # 1 GB
 
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\x1b[()][AB012]")
 
@@ -469,6 +473,249 @@ class FilterConfig:
         return True
 
 
+class DiskLogStore:
+    """Segmented disk-backed ring log storage with a strict byte-size upper bound (default 1 GB)."""
+
+    MIN_MAX_BYTES = 1024
+    MAX_SEGMENT_BYTES = 64 * 1024 * 1024  # 64 MB per segment (16 segments for 1 GB)
+
+    def __init__(
+        self,
+        storage_dir: str,
+        max_bytes: int = DEFAULT_MAX_LOG_BYTES,
+        segment_bytes: Optional[int] = None,
+    ) -> None:
+        self.storage_dir = os.path.abspath(storage_dir)
+        self._lock = threading.Lock()
+        self.max_bytes: int = max(self.MIN_MAX_BYTES, int(max_bytes))
+        self._custom_segment_bytes: Optional[int] = segment_bytes
+        self._segment_bytes: int = self._compute_segment_bytes(self.max_bytes, segment_bytes)
+
+        # Closed segments in chronological order: (path, byte_size, line_count)
+        self._closed_segments: deque[tuple[str, int, int]] = deque()
+        self._active_fp = None
+        self._active_path: str = ""
+        self._active_bytes: int = 0
+        self._active_lines: int = 0
+        self._seq: int = 0
+
+        self.total_bytes: int = 0
+        self.total_lines: int = 0
+        self.dropped_lines: int = 0
+
+    @classmethod
+    def _compute_segment_bytes(cls, max_bytes: int, custom: Optional[int]) -> int:
+        if custom is not None:
+            return max(512, min(int(custom), max_bytes))
+        if max_bytes >= 65536:
+            return min(cls.MAX_SEGMENT_BYTES, max(4096, max_bytes // 16))
+        return max(512, max_bytes // 4)
+
+    def _open_new_segment_locked(self) -> None:
+        if self._active_fp is not None:
+            try:
+                self._active_fp.flush()
+                self._active_fp.close()
+            except OSError:
+                pass
+            if self._active_bytes > 0 and self._active_path:
+                self._closed_segments.append((self._active_path, self._active_bytes, self._active_lines))
+            elif self._active_path and os.path.exists(self._active_path):
+                try:
+                    os.remove(self._active_path)
+                except OSError:
+                    pass
+            self._active_fp = None
+            self._active_path = ""
+            self._active_bytes = 0
+            self._active_lines = 0
+
+        os.makedirs(self.storage_dir, exist_ok=True)
+        self._seq += 1
+        path = os.path.join(self.storage_dir, f"seg_{self._seq:06d}.log")
+        self._active_fp = open(path, "wb")
+        self._active_path = path
+        self._active_bytes = 0
+        self._active_lines = 0
+
+    def _evict_for_space_locked(self, incoming_bytes: int) -> int:
+        evicted_lines = 0
+        while self.total_bytes + incoming_bytes > self.max_bytes:
+            if self._closed_segments:
+                old_path, old_bytes, old_lines = self._closed_segments.popleft()
+                try:
+                    if os.path.exists(old_path):
+                        os.remove(old_path)
+                except OSError:
+                    pass
+                self.total_bytes = max(0, self.total_bytes - old_bytes)
+                self.total_lines = max(0, self.total_lines - old_lines)
+                self.dropped_lines += old_lines
+                evicted_lines += old_lines
+            elif self._active_bytes > 0:
+                # Only the active segment holds data; clear it to stay strictly within max_bytes
+                dropped_b = self._active_bytes
+                dropped_l = self._active_lines
+                if self._active_fp is not None:
+                    try:
+                        self._active_fp.seek(0)
+                        self._active_fp.truncate(0)
+                    except OSError:
+                        pass
+                self._active_bytes = 0
+                self._active_lines = 0
+                self.total_bytes = max(0, self.total_bytes - dropped_b)
+                self.total_lines = max(0, self.total_lines - dropped_l)
+                self.dropped_lines += dropped_l
+                evicted_lines += dropped_l
+            else:
+                break
+        return evicted_lines
+
+    def append(self, line: str) -> int:
+        """Append one formatted log line, evicting oldest segments if needed. Returns evicted line count."""
+        data = (line + "\n").encode("utf-8", errors="replace")
+        if len(data) > self.max_bytes:
+            # Keep trailing max_bytes so even an oversized single line never breaches the cap
+            data = data[-self.max_bytes :]
+        n = len(data)
+        with self._lock:
+            if self._active_fp is None:
+                self._open_new_segment_locked()
+            elif self._active_bytes > 0 and self._active_bytes + n > self._segment_bytes:
+                self._open_new_segment_locked()
+
+            evicted = self._evict_for_space_locked(n)
+
+            if self._active_fp is None:
+                self._open_new_segment_locked()
+            try:
+                self._active_fp.write(data)
+                self._active_bytes += n
+                self._active_lines += 1
+                self.total_bytes += n
+                self.total_lines += 1
+            except OSError:
+                pass
+            return evicted
+
+    def flush(self) -> None:
+        with self._lock:
+            if self._active_fp is not None:
+                try:
+                    self._active_fp.flush()
+                except OSError:
+                    pass
+
+    def set_max_bytes(self, max_bytes: int) -> int:
+        """Update the byte-size upper bound and immediately evict oldest segments if over limit."""
+        new_max = max(self.MIN_MAX_BYTES, int(max_bytes))
+        with self._lock:
+            self.max_bytes = new_max
+            self._segment_bytes = self._compute_segment_bytes(new_max, self._custom_segment_bytes)
+            return self._evict_for_space_locked(0)
+
+    def write_to(self, target_fp, chunk_size: int = 65536) -> int:
+        """Stream all stored logs in chronological order into target_fp (text or binary). Returns bytes written."""
+        with self._lock:
+            if self._active_fp is not None:
+                try:
+                    self._active_fp.flush()
+                except OSError:
+                    pass
+            paths = [p for p, _, _ in self._closed_segments]
+            if self._active_path and self._active_bytes > 0:
+                paths.append(self._active_path)
+
+        is_binary = "b" in getattr(target_fp, "mode", "")
+        decoder = None if is_binary else codecs.getincrementaldecoder("utf-8")(errors="replace")
+        written = 0
+        for p in paths:
+            if not os.path.exists(p):
+                continue
+            try:
+                with open(p, "rb") as src:
+                    while True:
+                        buf = src.read(chunk_size)
+                        if not buf:
+                            break
+                        written += len(buf)
+                        if is_binary:
+                            target_fp.write(buf)
+                        else:
+                            assert decoder is not None
+                            text_chunk = decoder.decode(buf, final=False)
+                            if text_chunk:
+                                target_fp.write(text_chunk)
+            except OSError:
+                continue
+        if decoder is not None:
+            tail = decoder.decode(b"", final=True)
+            if tail:
+                target_fp.write(tail)
+        return written
+
+    def read_text(self) -> str:
+        """Read all stored logs as a UTF-8 string (intended for small logs or tests)."""
+        import io
+
+        buf = io.StringIO()
+        self.write_to(buf)
+        return buf.getvalue()
+
+    def clear(self) -> None:
+        """Remove all stored segments and reset counters."""
+        with self._lock:
+            if self._active_fp is not None:
+                try:
+                    self._active_fp.close()
+                except OSError:
+                    pass
+                self._active_fp = None
+            paths = [p for p, _, _ in self._closed_segments]
+            if self._active_path:
+                paths.append(self._active_path)
+            self._closed_segments.clear()
+            self._active_path = ""
+            self._active_bytes = 0
+            self._active_lines = 0
+            self.total_bytes = 0
+            self.total_lines = 0
+            self.dropped_lines = 0
+            for p in paths:
+                try:
+                    if os.path.exists(p):
+                        os.remove(p)
+                except OSError:
+                    pass
+
+    def close(self, cleanup: bool = True) -> None:
+        """Close open file handles and optionally delete temporary segment files and directory."""
+        if cleanup:
+            self.clear()
+            with self._lock:
+                try:
+                    if os.path.isdir(self.storage_dir) and not os.listdir(self.storage_dir):
+                        os.rmdir(self.storage_dir)
+                except OSError:
+                    pass
+        else:
+            with self._lock:
+                if self._active_fp is not None:
+                    try:
+                        self._active_fp.flush()
+                        self._active_fp.close()
+                    except OSError:
+                        pass
+                    self._active_fp = None
+
+    def __del__(self) -> None:
+        try:
+            self.close(cleanup=False)
+        except Exception:
+            pass
+
+
 class ProcessRunner:
     """Runs commands with file-backed streams so child trees can pause across app exits and resume later."""
 
@@ -476,9 +723,11 @@ class ProcessRunner:
         self,
         on_event: Callable[[dict], None],
         session_dir: str = ".stressterm_session",
+        max_stream_bytes: int = DEFAULT_MAX_LOG_BYTES,
     ) -> None:
         self.on_event = on_event
         self.session_dir = os.path.abspath(session_dir)
+        self.max_stream_bytes: int = max(DiskLogStore.MIN_MAX_BYTES, int(max_stream_bytes))
         self._proc: Optional[subprocess.Popen] = None
         self._stop_requested = threading.Event()
         self._pause_requested = threading.Event()
@@ -667,10 +916,31 @@ class ProcessRunner:
         if pid > 0:
             terminate_process_tree(pid)
 
+    def set_max_stream_bytes(self, max_bytes: int) -> None:
+        """Update the upper size bound for stdout/stderr backing stream files."""
+        self.max_stream_bytes = max(DiskLogStore.MIN_MAX_BYTES, int(max_bytes))
+
+    def _trim_stream_file_if_needed(self, path: str, offset: int) -> int:
+        """Truncate a backing stream file back to 0 once consumed past max_stream_bytes."""
+        if not path or not os.path.exists(path):
+            return offset
+        try:
+            file_size = os.path.getsize(path)
+            if file_size >= self.max_stream_bytes and offset >= file_size:
+                with open(path, "r+b") as tf:
+                    tf.truncate(0)
+                return 0
+        except OSError:
+            pass
+        return offset
+
     def _read_stream_chunk(self, path: str, offset: int, stream_name: str, flush_eof: bool) -> int:
         if not path or not os.path.exists(path):
             return offset
         try:
+            file_size = os.path.getsize(path)
+            if file_size < offset:
+                offset = 0
             with open(path, "rb") as f:
                 f.seek(offset)
                 chunk = f.read()
@@ -678,6 +948,8 @@ class ProcessRunner:
             return offset
 
         if not chunk:
+            if flush_eof:
+                return self._trim_stream_file_if_needed(path, offset)
             return offset
 
         if flush_eof:
@@ -695,7 +967,10 @@ class ProcessRunner:
                 "stream": stream_name,
                 "text": line.rstrip("\r"),
             })
-        return offset + consume_len
+        new_offset = offset + consume_len
+        if flush_eof:
+            return self._trim_stream_file_if_needed(path, new_offset)
+        return new_offset
 
     def _tail_once(self, flush_eof: bool = False) -> None:
         self._out_offset = self._read_stream_chunk(self._stdout_path, self._out_offset, "stdout", flush_eof)

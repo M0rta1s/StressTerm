@@ -86,7 +86,7 @@ StressTerm/
 │   ├── github-icon.svg      # 设置窗口 GitHub 矢量图标
 │   └── screenshot-main.png  # 主界面预览截图
 ├── stressterm/
-│   ├── __init__.py          # 版本信息（V1.0.3）
+│   ├── __init__.py          # 版本信息（V1.0.4）
 │   ├── engine.py            # 日志引擎、异常检测、词条监控、过滤与进程流控制
 │   ├── proc_utils.py        # Windows 进程树挂起、恢复、句柄保活与终止工具
 │   ├── serial_utils.py      # 零依赖 Win32 串口驱动、枚举与定时指令调度器
