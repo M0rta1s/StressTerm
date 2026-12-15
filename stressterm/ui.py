@@ -1,4 +1,4 @@
-"""Graphite & Safety-Orange Tkinter GUI for StressTerm (taste-skill developer-tool system)."""
+"""Cyberpunk Neon-Cyan & Magenta Tkinter GUI for StressTerm."""
 
 from __future__ import annotations
 
@@ -46,42 +46,43 @@ from stressterm.serial_utils import (
 )
 
 
-# Dealt developer-tool palette: graphite-safety-orange (taste-skill)
+# Cyberpunk Night-City HUD palette: obsidian indigo ground + neon cyan / hot magenta / acid yellow
 COLORS = {
-    "bg": "#111214",              # Recessed terminal & input well
-    "ground": "#18191b",          # Primary window graphite ground
-    "surface": "#222427",         # Card surface
-    "surface_alt": "#2a2d31",     # Header strip & secondary surface
-    "surface_hover": "#34383e",   # Button pointer hover step
-    "border": "#35383d",          # 1px hairline border
-    "border_strong": "#474b52",
-    "text": "#eff0f1",            # Crisp off-white ink
-    "text_secondary": "#b8bcc2",
-    "text_muted": "#7b8088",
-    "accent": "#ff4a1f",          # Safety-orange primary accent
-    "accent_hover": "#ff643e",
-    "accent_dark": "#d93812",
-    "accent_bg": "#361b14",
-    "green": "#3dd68c",
-    "green_bg": "#172b22",
-    "red": "#ff5c5c",
-    "red_bg": "#33191c",
-    "amber": "#f0b429",
-    "amber_bg": "#2e2412",
-    "select_bg": "#3a3f4b",
-    "flash_bg": "#523224",
-    "input_bg": "#111214",
-    "placeholder": "#595e66",
-    "tx": "#5cc8ff",
+    "bg": "#070811",              # Recessed terminal & input well (obsidian cyber-void)
+    "ground": "#0b0d1a",          # Primary window ground (midnight indigo)
+    "surface": "#111528",         # Card surface (dark cyber panel)
+    "surface_alt": "#171c36",     # Header strip & secondary surface
+    "surface_hover": "#212a50",   # Button pointer hover step (neon-blue lift)
+    "border": "#28335c",          # 1px hairline cyber-blue border
+    "border_strong": "#3e5294",   # Highlighted border & active control edge
+    "text": "#e6f7ff",            # Crisp ice-cyan white ink
+    "text_secondary": "#9ab4d6",  # Telemetry slate-blue
+    "text_muted": "#5d7099",      # Muted cyber-grey
+    "accent": "#00f0ff",          # Electric neon cyan primary accent
+    "accent_hover": "#5ef7ff",    # Brighter neon cyan glow on hover
+    "accent_dark": "#00b8cc",     # Pressed cyan
+    "accent_fg": "#05070f",       # High-contrast dark ink on neon cyan fills
+    "accent_bg": "#082938",       # Deep cyan-tinted badge fill
+    "green": "#00ff9d",           # Matrix acid green (online / done / pass)
+    "green_bg": "#082d20",        # Deep acid-green surface
+    "red": "#ff2a85",             # Hot cyber magenta-crimson (anomaly / danger)
+    "red_bg": "#330b20",          # Deep neon-magenta surface
+    "amber": "#fcee0a",           # Cyberpunk acid yellow (warning / watch)
+    "amber_bg": "#2b2809",        # Deep yellow-tinted surface
+    "select_bg": "#1f3b64",       # Deep neon-blue selection
+    "flash_bg": "#3b1647",        # Electric purple-magenta jump highlight
+    "input_bg": "#060811",        # Recessed input field well
+    "placeholder": "#47567a",     # Dimmed placeholder text
+    "tx": "#c77dff",              # Synth-violet outbound TX stream
 }
 
 _BUTTON_PALETTES = {
-    "primary": (COLORS["accent"], "#ffffff", COLORS["accent_hover"], COLORS["accent_dark"], COLORS["accent"]),
-    "secondary": (COLORS["surface_alt"], COLORS["text"], COLORS["surface_hover"], COLORS["surface"], COLORS["border"]),
+    "primary": (COLORS["accent"], COLORS["accent_fg"], COLORS["accent_hover"], COLORS["accent_dark"], COLORS["accent"]),
+    "secondary": (COLORS["surface_alt"], COLORS["text"], COLORS["surface_hover"], COLORS["surface"], COLORS["border_strong"]),
     "ghost": (COLORS["surface"], COLORS["text_secondary"], COLORS["surface_alt"], COLORS["bg"], COLORS["border"]),
-    "warning": (COLORS["amber_bg"], COLORS["amber"], "#3d3017", COLORS["amber_bg"], "#5c461c"),
-    "danger": (COLORS["red_bg"], COLORS["red"], "#472125", COLORS["red_bg"], "#612c32"),
-    "success": (COLORS["green_bg"], COLORS["green"], "#1e3a2d", COLORS["green_bg"], "#295440"),
+    "warning": (COLORS["amber_bg"], COLORS["amber"], "#3d390c", COLORS["amber_bg"], "#8c820f"),
+    "danger": (COLORS["red_bg"], COLORS["red"], "#4d1030", COLORS["red_bg"], "#a31c5a"),
+    "success": (COLORS["green_bg"], COLORS["green"], "#0d422f", COLORS["green_bg"], "#00a365"),
 }
 
 
@@ -121,6 +122,43 @@ def _enable_hidpi() -> None:
                 ctypes.windll.user32.SetProcessDPIAware()
             except Exception:
                 pass
+
+
+def _apply_cyberpunk_titlebar(window: tk.Misc) -> None:
+    """Apply dark obsidian caption bar and neon-cyan title text on Windows 10/11."""
+    if sys.platform != "win32":
+        return
+
+    def _apply() -> None:
+        try:
+            if not window.winfo_exists():
+                return
+            window.update_idletasks()
+            hwnd = ctypes.windll.user32.GetParent(window.winfo_id())
+            if not hwnd:
+                hwnd = window.winfo_id()
+            dwm = ctypes.windll.dwmapi
+            dark = ctypes.c_int(1)
+            # DWMWA_USE_IMMERSIVE_DARK_MODE: 20 (Win10 20H1+/Win11) and 19 (older Win10)
+            dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark), ctypes.sizeof(dark))
+            dwm.DwmSetWindowAttribute(hwnd, 19, ctypes.byref(dark), ctypes.sizeof(dark))
+            # DWMWA_CAPTION_COLOR = 35 (COLORREF 0x00BBGGRR for #0b0d1a)
+            caption = ctypes.c_int(0x001A0D0B)
+            dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(caption), ctypes.sizeof(caption))
+            # DWMWA_TEXT_COLOR = 36 (COLORREF 0x00BBGGRR for #00f0ff)
+            text_col = ctypes.c_int(0x00FFF000)
+            dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(text_col), ctypes.sizeof(text_col))
+            # DWMWA_BORDER_COLOR = 34 (COLORREF 0x00BBGGRR for #3e5294)
+            border_col = ctypes.c_int(0x0094523E)
+            dwm.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(border_col), ctypes.sizeof(border_col))
+        except Exception:
+            pass
+
+    _apply()
+    try:
+        window.bind("<Map>", lambda _e: _apply(), add="+")
+    except Exception:
+        pass
 
 
 def _make_input(
@@ -235,11 +273,12 @@ def _make_button(
 
     def _on_enter(_e) -> None:
         if str(btn["state"]) == "normal":
-            btn.configure(bg=btn._st_colors[1])  # type: ignore[attr-defined]
+            hover_border = COLORS["accent"] if btn._st_colors[3] in (COLORS["border"], COLORS["border_strong"]) else btn._st_colors[3]  # type: ignore[attr-defined]
+            btn.configure(bg=btn._st_colors[1], highlightbackground=hover_border)  # type: ignore[attr-defined]
 
     def _on_leave(_e) -> None:
         if str(btn["state"]) == "normal":
-            btn.configure(bg=btn._st_colors[0])  # type: ignore[attr-defined]
+            btn.configure(bg=btn._st_colors[0], highlightbackground=btn._st_colors[3])  # type: ignore[attr-defined]
 
     btn.bind("<Enter>", _on_enter)
     btn.bind("<Leave>", _on_leave)
@@ -289,6 +328,7 @@ class AnomalyRulesDialog(tk.Toplevel):
         self._on_save = on_save
         self._build_ui()
         self._refresh_list()
+        _apply_cyberpunk_titlebar(self)
 
     def _build_ui(self) -> None:
         ui_font = ("Microsoft YaHei UI", 9)
@@ -486,6 +526,7 @@ class SettingsDialog(tk.Toplevel):
         self.github_url_var = tk.StringVar(value=github_url or DEFAULT_GITHUB_URL)
 
         self._build_ui()
+        _apply_cyberpunk_titlebar(self)
 
     def _build_ui(self) -> None:
         ui_font = ("Microsoft YaHei UI", 9)
@@ -762,6 +803,7 @@ class StressTerminalApp:
         self.root.geometry("1420x860")
         self.root.minsize(1040, 640)
         self.root.configure(bg=COLORS["ground"])
+        _apply_cyberpunk_titlebar(self.root)
 
         ico_path = _resource_path(os.path.join("assets", "stressterm.ico"))
         if os.path.exists(ico_path):
@@ -1029,14 +1071,14 @@ class StressTerminalApp:
         self.root.option_add("*TCombobox*Listbox.background", COLORS["surface"])
         self.root.option_add("*TCombobox*Listbox.foreground", COLORS["text"])
         self.root.option_add("*TCombobox*Listbox.selectBackground", COLORS["accent"])
-        self.root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
+        self.root.option_add("*TCombobox*Listbox.selectForeground", COLORS["accent_fg"])
 
         style.configure(
             "Dark.TCombobox",
             fieldbackground=COLORS["input_bg"],
             background=COLORS["surface_alt"],
             foreground=COLORS["text"],
-            arrowcolor=COLORS["text_secondary"],
+            arrowcolor=COLORS["accent"],
             bordercolor=COLORS["border"],
             lightcolor=COLORS["border"],
             darkcolor=COLORS["border"],
@@ -1060,7 +1102,7 @@ class StressTerminalApp:
         style.configure(
             "Treeview.Heading",
             background=COLORS["surface_alt"],
-            foreground=COLORS["text_secondary"],
+            foreground=COLORS["accent"],
             relief="flat",
             borderwidth=0,
             font=self.ui_bold,
@@ -1072,33 +1114,33 @@ class StressTerminalApp:
         style.map(
             "Treeview",
             background=[("selected", COLORS["select_bg"])],
-            foreground=[("selected", COLORS["text"])],
+            foreground=[("selected", COLORS["accent"])],
         )
         style.configure(
             "Dark.Vertical.TScrollbar",
             background=COLORS["surface_alt"],
             troughcolor=COLORS["bg"],
             bordercolor=COLORS["bg"],
-            arrowcolor=COLORS["text_muted"],
+            arrowcolor=COLORS["accent"],
             relief="flat",
             width=10,
         )
         style.map(
             "Dark.Vertical.TScrollbar",
-            background=[("active", COLORS["border_strong"])],
+            background=[("active", COLORS["accent"])],
         )
         style.configure(
             "Dark.Horizontal.TScrollbar",
             background=COLORS["surface_alt"],
             troughcolor=COLORS["bg"],
             bordercolor=COLORS["bg"],
-            arrowcolor=COLORS["text_muted"],
+            arrowcolor=COLORS["accent"],
             relief="flat",
             width=10,
         )
         style.map(
             "Dark.Horizontal.TScrollbar",
-            background=[("active", COLORS["border_strong"])],
+            background=[("active", COLORS["accent"])],
         )
 
     def _build_ui(self) -> None:
@@ -1111,13 +1153,15 @@ class StressTerminalApp:
         )
         header_card.pack(fill="x", padx=10, pady=(10, 8))
 
+        tk.Frame(header_card, height=2, bg=COLORS["accent"]).pack(fill="x")
+
         # Top Mode Bar (Switch between Script Stress-Test and Serial Terminal + Global Actions)
         mode_bar = tk.Frame(header_card, bg=COLORS["surface_alt"])
         mode_bar.pack(fill="x")
 
         self.mode_var = tk.StringVar(value="script")
         self._mode_buttons: dict[str, tk.Radiobutton] = {}
-        mode_seg = tk.Frame(mode_bar, bg=COLORS["bg"], highlightbackground=COLORS["border"], highlightthickness=1)
+        mode_seg = tk.Frame(mode_bar, bg=COLORS["bg"], highlightbackground=COLORS["border_strong"], highlightthickness=1)
         mode_seg.pack(side="left", padx=(12, 10), pady=6)
 
         for label, val in [("脚本压测 CMD", "script"), ("串口终端 SERIAL", "serial")]:
@@ -1146,8 +1190,8 @@ class StressTerminalApp:
         tk.Label(
             mode_bar,
             text=f"V{__version__}",
-            bg=COLORS["surface"],
-            fg=COLORS["text_muted"],
+            bg=COLORS["accent_bg"],
+            fg=COLORS["accent"],
             font=self.micro_font,
             padx=6,
             pady=2,
@@ -1509,6 +1553,7 @@ class StressTerminalApp:
         self._build_right_panel(right_container)
 
     def _build_left_terminal(self, parent: tk.Frame) -> None:
+        tk.Frame(parent, height=2, bg=COLORS["accent"]).pack(fill="x")
         # Filter Bar Row 1: Include / Exclude / Regex / Case
         filter_bar = tk.Frame(parent, bg=COLORS["surface_alt"])
         filter_bar.pack(fill="x")
@@ -1775,7 +1820,7 @@ class StressTerminalApp:
             bg=COLORS["surface_alt"],
             fg=COLORS["text"],
             activebackground=COLORS["accent"],
-            activeforeground="#ffffff",
+            activeforeground=COLORS["accent_fg"],
             bd=0,
         )
         self.term_menu.add_command(label="复制选中文本", command=self._copy_terminal_selection)
@@ -1818,7 +1863,7 @@ class StressTerminalApp:
 
             t_widget.tag_configure("ts", foreground=COLORS["text_muted"])
             t_widget.tag_configure("stdout", foreground=COLORS["text"])
-            t_widget.tag_configure("stderr", foreground="#ff9e9e")
+            t_widget.tag_configure("stderr", foreground="#ff6ba9")
             t_widget.tag_configure("system", foreground=COLORS["accent"])
             t_widget.tag_configure("tx", foreground=COLORS["tx"])
             t_widget.tag_configure("anomaly", foreground=COLORS["red"], background=COLORS["red_bg"])
@@ -1856,7 +1901,7 @@ class StressTerminalApp:
             top_status_row,
             text="00:00:00.0",
             bg=COLORS["surface"],
-            fg=COLORS["text"],
+            fg=COLORS["accent"],
             font=(self.mono_font[0], 19, "bold"),
         )
         self.timer_lbl.pack(side="right")
@@ -1923,6 +1968,7 @@ class StressTerminalApp:
         # --- Panel A: Anomaly Pin Area ---
         anomaly_card = tk.Frame(right_split, bg=COLORS["surface"], highlightbackground=COLORS["border"], highlightthickness=1)
         right_split.add(anomaly_card, stretch="always", minsize=150)
+        tk.Frame(anomaly_card, height=2, bg=COLORS["red"]).pack(fill="x")
 
         anom_hdr = tk.Frame(anomaly_card, bg=COLORS["surface_alt"])
         anom_hdr.pack(fill="x")
@@ -1971,7 +2017,7 @@ class StressTerminalApp:
 
             a_text.tag_configure("anom_meta", foreground=COLORS["text_muted"])
             a_text.tag_configure("anom_rule", foreground=COLORS["red"], background=COLORS["red_bg"])
-            a_text.tag_configure("anom_line", foreground="#ffdede", lmargin2=14)
+            a_text.tag_configure("anom_line", foreground="#ffc2df", lmargin2=14)
             a_text.bind("<Double-1>", self._on_anomaly_click)
 
             ws.anom_frame = a_frame
@@ -1990,10 +2036,11 @@ class StressTerminalApp:
         # --- Panel B: Custom Watch Monitors ---
         watch_card = tk.Frame(right_split, bg=COLORS["surface"], highlightbackground=COLORS["border"], highlightthickness=1)
         right_split.add(watch_card, stretch="always", minsize=170)
+        tk.Frame(watch_card, height=2, bg=COLORS["amber"]).pack(fill="x")
 
         watch_hdr = tk.Frame(watch_card, bg=COLORS["surface_alt"])
         watch_hdr.pack(fill="x")
-        tk.Label(watch_hdr, text="WATCH", bg=COLORS["accent_bg"], fg=COLORS["accent"], font=self.micro_font, padx=6, pady=2).pack(side="left", padx=(10, 8), pady=7)
+        tk.Label(watch_hdr, text="WATCH", bg=COLORS["amber_bg"], fg=COLORS["amber"], font=self.micro_font, padx=6, pady=2).pack(side="left", padx=(10, 8), pady=7)
         tk.Label(
             watch_hdr,
             text="自定义词条监控",
@@ -2104,7 +2151,7 @@ class StressTerminalApp:
         current = self.quick_mode_var.get()
         for val, rb in self._quick_mode_buttons.items():
             if val == current:
-                rb.configure(bg=COLORS["accent"], fg="#ffffff", selectcolor=COLORS["accent"])
+                rb.configure(bg=COLORS["accent"], fg=COLORS["accent_fg"], selectcolor=COLORS["accent"])
             else:
                 rb.configure(bg=COLORS["bg"], fg=COLORS["text_muted"], selectcolor=COLORS["accent"])
 
@@ -2224,7 +2271,7 @@ class StressTerminalApp:
         current = self.mode_var.get()
         for val, rb in self._mode_buttons.items():
             if val == current:
-                rb.configure(bg=COLORS["accent"], fg="#ffffff", selectcolor=COLORS["accent"])
+                rb.configure(bg=COLORS["accent"], fg=COLORS["accent_fg"], selectcolor=COLORS["accent"])
             else:
                 rb.configure(bg=COLORS["bg"], fg=COLORS["text_muted"], selectcolor=COLORS["accent"])
 
@@ -3680,9 +3727,15 @@ class StressTerminalApp:
             seg_w = max(40, int(w * 0.22))
             x0 = int((w - seg_w) * (self._pulse_phase / 19.0))
             c.create_rectangle(x0, 1, x0 + seg_w, h - 1, fill=COLORS["accent"], outline="")
+            c.create_rectangle(x0 + seg_w - 3, 1, x0 + seg_w, h - 1, fill=COLORS["text"], outline="")
         elif pct > 0:
             fill_w = max(2, int((w - 2) * (pct / 100.0)))
             c.create_rectangle(1, 1, 1 + fill_w, h - 1, fill=fill_color, outline="")
+            # Subtle cyberpunk HUD segment ticks & bright leading edge
+            for gx in range(14, 1 + fill_w - 3, 14):
+                c.create_line(gx, 1, gx, h - 1, fill=COLORS["input_bg"], width=1)
+            if fill_w >= 4:
+                c.create_rectangle(fill_w - 2, 1, 1 + fill_w, h - 1, fill=COLORS["text"], outline="")
 
     # ------------------------------------------------------------------ #
     # Config, Session & Report Persistence
