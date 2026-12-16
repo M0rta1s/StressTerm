@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="apple">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StressTerm</title>
+<style>
+  :root, :root[data-theme="apple"] {
+    --ground: #eceff4;
+    --surface: #ffffff;
+    --surface-soft: #f5f6f9;
+    --surface-hover: #eaedf2;
+    --seg-bg: #e4e7ee;
+    --border: rgba(15, 23, 42, 0.07);
+    --border-strong: rgba(15, 23, 42, 0.14);
+    --shadow-card: none;
+    --shadow-pill: 0 1px 3px rgba(15, 23, 42, 0.10), 0 1px 1px rgba(15, 23, 42, 0.05);
+
+    --text: #0f172a;
+    --text-2: #3b485e;
+    --text-3: #5b667a;
+
+    --accent: #0071e3;
+    --accent-hover: #0077ed;
+    --accent-press: #005bb5;
+    --accent-fg: #ffffff;
+    --accent-soft: rgba(0, 113, 227, 0.10);
+
+    --green: #15803d;
+    --green-soft: rgba(21, 128, 61, 0.11);
+    --red: #c81e1e;
+    --red-soft: rgba(200, 30, 30, 0.10);
+    --amber: #b45309;
+    --amber-soft: rgba(180, 83, 9, 0.12);
+
+    /* Obsidian Precision Console Hero */
+    --term-bg: #0b0e14;
+    --term-bar: #121722;
+    --term-input: #171d2b;
+    --term-border: rgba(255, 255, 255, 0.08);
+    --term-fg: #e6edf3;
+    --term-muted: #8b95a7;
+    --term-accent: #60a5fa;
+    --term-err: #fb7185;
+    --term-anom-bg: rgba(251, 113, 133, 0.14);
+    --term-watch: #fbbf24;
+    --term-tx: #a78bfa;
+    --term-flash: rgba(251, 191, 36, 0.24);
+  }
+
+  :root[data-theme="claude"] {
+    --ground: #efeae0;
+    --surface: #faf8f4;
+    --surface-soft: #f2ece2;
+    --surface-hover: #e7dfd1;
+    --seg-bg: #e5ddd0;
+    --border: rgba(24, 23, 21, 0.07);
+    --border-strong: rgba(24, 23, 21, 0.15);
+    --shadow-card: none;
+    --shadow-pill: 0 1px 3px rgba(24, 23, 21, 0.10);
+
+    --text: #181715;
+    --text-2: #433e37;
+    --text-3: #666057;
+
+    --accent: #c96a4b;
+    --accent-hover: #d67858;
+    --accent-press: #a95236;
+    --accent-fg: #ffffff;
+    --accent-soft: rgba(201, 106, 75, 0.12);
+
+    --green: #246b40;
+    --green-soft: rgba(36, 107, 64, 0.12);
+    --red: #b83232;
+    --red-soft: rgba(184, 50, 50, 0.11);
+    --amber: #9a5b0e;
+    --amber-soft: rgba(154, 91, 14, 0.13);
+
+    --term-bg: #141311;
+    --term-bar: #1c1a17;
+    --term-input: #23201c;
+    --term-border: rgba(255, 250, 240, 0.08);
+    --term-fg: #f0ece3;
+    --term-muted: #9a9387;
+    --term-accent: #e08d72;
+    --term-err: #f27474;
+    --term-anom-bg: rgba(242, 116, 116, 0.15);
+    --term-watch: #eab354;
+    --term-tx: #5db8a6;
+    --term-flash: rgba(234, 179, 84, 0.24);
+  }
+
+  :root[data-theme="obsidian"] {
+    --ground: #0c0e13;
+    --surface: #141821;
+    --surface-soft: #1b202d;
+    --surface-hover: #252b3b;
+    --seg-bg: #0f121a;
+    --border: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --shadow-card: none;
+    --shadow-pill: 0 1px 4px rgba(0, 0, 0, 0.45);
+
+    --text: #f1f5f9;
+    --text-2: #b8c2d4;
+    --text-3: #8c98ad;
+
+    --accent: #38bdf8;
+    --accent-hover: #58cbfa;
+    --accent-press: #0ea5e9;
+    --accent-fg: #070a0f;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.13);
+    --red: #fb7185;
+    --red-soft: rgba(251, 113, 133, 0.14);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+
+    --term-bg: #080a0f;
+    --term-bar: #0f131c;
+    --term-input: #141925;
+    --term-border: rgba(255, 255, 255, 0.07);
+    --term-fg: #eef2f6;
+    --term-muted: #8490a4;
+    --term-accent: #56c8fa;
+    --term-err: #f87171;
+    --term-anom-bg: rgba(248, 113, 113, 0.14);
+    --term-watch: #fcd34d;
+    --term-tx: #c4b5fd;
+    --term-flash: rgba(252, 211, 77, 0.22);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--ground);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    transition: background 180ms ease, color 180ms ease;
+  }
+
+  .mono {
+    font-family: "Cascadia Mono", "JetBrains Mono", "SF Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* App Shell */
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 14px 16px 16px;
+    gap: 12px;
+  }
+
+  /* Floating Card Surface (Surfaces over Borders) */
+  .card {
+    background: var(--surface);
+    border-radius: 14px;
+    transition: background 180ms ease;
+  }
+
+  /* Top Studio Header */
+  .header {
+    padding: 10px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .brand-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .brand-ver {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-3);
+  }
+
+  /* Apple Segmented Control */
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    background: var(--seg-bg);
+    padding: 3px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+  .segmented button {
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .segmented button:hover:not(.active) {
+    color: var(--text);
+  }
+  .segmented button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-pill);
+  }
+  .segmented.sm button {
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Controls Row */
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .field-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-3);
+    width: 30px;
+    flex-shrink: 0;
+  }
+
+  .input, .select {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+  }
+  .input:focus, .select:focus {
+    background: var(--surface);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .input::placeholder { color: var(--text-3); }
+  .input.grow { flex: 1; min-width: 0; }
+  .input.sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+  .input.num { width: 64px; text-align: center; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-radius: 9px;
+    padding: 7px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 130ms ease, transform 80ms ease, opacity 130ms ease, box-shadow 130ms ease;
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn svg { width: 14px; height: 14px; stroke-width: 1.8; flex-shrink: 0; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    padding: 7px 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-primary:active:not(:disabled) { background: var(--accent-press); }
+
+  .btn-tonal {
+    background: var(--surface-soft);
+    color: var(--text);
+  }
+  .btn-tonal:hover:not(:disabled) { background: var(--surface-hover); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-2);
+  }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-soft); color: var(--text); }
+
+  .btn-amber { background: var(--amber-soft); color: var(--amber); }
+  .btn-amber:hover:not(:disabled) { filter: brightness(0.95); }
+
+  .btn-danger { background: var(--red-soft); color: var(--red); }
+  .btn-danger:hover:not(:disabled) { filter: brightness(0.95); }
+
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
+
+  /* Main Split Workspace */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(380px, 0.95fr);
+    gap: 12px;
+  }
+
+  /* HERO 1: Obsidian Precision Console */
+  .console-stage {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--term-bg);
+    border-radius: 16px;
+    border: 1px solid var(--term-border);
+    box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.16);
+    overflow: hidden;
+  }
+
+  .console-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--term-bar);
+    border-bottom: 1px solid var(--term-border);
+  }
+  .console-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .term-input {
+    background: var(--term-input);
+    border: 1px solid var(--term-border);
+    color: var(--term-fg);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    outline: none;
+    min-width: 0;
+    transition: border-color 140ms ease;
+  }
+  .term-input:focus { border-color: var(--term-accent); }
+  .term-input::placeholder { color: var(--term-muted); }
+
+  .term-seg {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 2px;
+    border-radius: 8px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .term-seg button {
+    border: none;
+    background: transparent;
+    color: var(--term-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 140ms ease;
+  }
+  .term-seg button.active {
+    background: rgba(255, 255, 255, 0.13);
+    color: var(--term-fg);
+  }
+
+  .console-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--term-muted);
+    white-space: nowrap;
+  }
+
+  .term-btn {
+    border: none;
+    background: transparent;
+    color: var(--term-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 120ms ease;
+  }
+  .term-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--term-fg); }
+  .term-btn.on { color: var(--term-accent); background: rgba(96, 165, 250, 0.12); }
+
+  .console-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px 14px;
+    user-select: text;
+    font-size: 12.5px;
+    line-height: 1.62;
+  }
+
+  .log-line {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    min-width: 0;
+    transition: background 220ms ease;
+  }
+  .log-line:hover { background: rgba(255, 255, 255, 0.03); }
+  .log-line.is-anomaly { background: var(--term-anom-bg); }
+  .log-line.flash { background: var(--term-flash) !important; }
+  .log-ts { color: var(--term-muted); font-size: 11.5px; flex-shrink: 0; }
+  .log-no { color: var(--term-muted); opacity: 0.72; font-size: 11.5px; min-width: 34px; text-align: right; flex-shrink: 0; }
+  .log-text { color: var(--term-fg); flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; }
+  .log-text.system { color: var(--term-accent); }
+  .log-text.stderr, .log-text.anomaly { color: var(--term-err); }
+  .log-text.watch { color: var(--term-watch); }
+  .log-text.tx { color: var(--term-tx); }
+
+  .console-dock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--term-bar);
+    border-top: 1px solid var(--term-border);
+  }
+  .dock-prompt {
+    color: var(--term-accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+  }
+
+  /* Right Telemetry Stack */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    gap: 12px;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .panel.anomalies { flex: 1; }
+  .panel.watches { flex: 1.25; }
+
+  .panel-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px 9px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.red { background: var(--red); }
+  .dot.amber { background: var(--amber); }
+  .dot.green { background: var(--green); }
+  .dot.muted { background: var(--text-3); }
+  .dot.pulse {
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45); }
+    60% { box-shadow: 0 0 0 6px rgba(22, 163, 74, 0); }
+  }
+
+  .count-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--text-2);
+  }
+  .count-pill.has-err {
+    background: var(--red-soft);
+    color: var(--red);
+  }
+
+  .panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Anomaly List */
+  .anom-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .anom-item {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-soft);
+    cursor: pointer;
+    transition: background 120ms ease, transform 80ms ease;
+    border: 1px solid transparent;
+  }
+  .anom-item:hover {
+    background: var(--red-soft);
+    border-color: rgba(220, 38, 38, 0.16);
+  }
+  .anom-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-3);
+    margin-bottom: 3px;
+  }
+  .anom-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--red-soft);
+    color: var(--red);
+  }
+  .anom-msg {
+    font-size: 12px;
+    color: var(--text);
+    word-break: break-all;
+    line-height: 1.4;
+  }
+  .empty-state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-3);
+    font-size: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  /* Watch Add Bar + Table */
+  .watch-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .watch-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  table.watch-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .watch-table th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-soft);
+    color: var(--text-3);
+    font-weight: 600;
+    font-size: 11px;
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .watch-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .watch-table tr:last-child td { border-bottom: none; }
+  .watch-table tr:hover td { background: var(--surface-soft); }
+  .watch-table tr.is-alert td { background: var(--red-soft); }
+  .watch-status {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--text-3);
+  }
+  .watch-status.ok { background: var(--green-soft); color: var(--green); }
+  .watch-status.alert { background: var(--red-soft); color: var(--red); }
+  .del-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-3);
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+  .del-btn:hover { background: var(--red-soft); color: var(--red); }
+
+  /* HERO 2: Precision Chronometer RUNTIME Card */
+  .runtime-card {
+    padding: 14px 16px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .runtime-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .runtime-state {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .runtime-kicker {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .runtime-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .runtime-clock {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .prog-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .prog-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--seg-bg);
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .prog-pct {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-2);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .runtime-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-3);
+  }
+
+  /* Custom sleek scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(140, 150, 165, 0.28);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(140, 150, 165, 0.48); background-clip: content-box; }
+  .console-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); background-clip: content-box; }
+  .console-body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.30); background-clip: content-box; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP STUDIO HEADER -->
+  <header class="card header">
+    <div class="topbar">
+      <div class="brand-group">
+        <div class="brand">
+          <span class="brand-name">StressTerm</span>
+          <span class="brand-ver" id="verText">v2.0.0</span>
+        </div>
+        <div class="segmented" id="modeSeg">
+          <button data-mode="script" class="active">脚本压测</button>
+          <button data-mode="serial">串口终端</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="segmented sm" id="themeSeg">
+          <button data-theme="apple" class="active">Apple</button>
+          <button data-theme="claude">Claude</button>
+          <button data-theme="obsidian">Obsidian</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btnExport">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          导出报告
+        </button>
+      </div>
+    </div>
+
+    <!-- Mode A: Script Controls -->
+    <div id="scriptControls" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="ctrl-row">
+        <span class="field-label">命令</span>
+        <input id="cmdInput" class="input grow mono" value="python demo_stress_test.py" placeholder="输入压测命令或脚本路径..." />
+        <button class="btn btn-tonal" id="btnBrowseFile">浏览脚本</button>
+        <span style="font-size:12px;color:var(--text-3);margin-left:4px;">轮次</span>
+        <input id="repeatInput" type="number" min="1" max="99999" value="1" class="input num mono" />
+        <button class="btn btn-primary" id="btnRun">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="btnRunLabel">运行 (F5)</span>
+        </button>
+        <button class="btn btn-amber" id="btnPause" disabled>暂停</button>
+        <button class="btn btn-danger" id="btnStop" disabled>停止</button>
+      </div>
+      <div class="ctrl-row">
+        <span class="field-label">目录</span>
+        <input id="cwdInput" class="input grow mono sm" placeholder="工作目录..." />
+        <button class="btn btn-tonal btn-sm" id="btnBrowseCwd">选择目录</button>
+      </div>
+    </div>
+
+    <!-- Mode B: Serial Controls -->
+    <div id="serialControls" class="ctrl-row hidden">
+      <span class="field-label">串口</span>
+      <select id="portSelect" class="select grow mono"></select>
+      <button class="btn btn-tonal btn-sm" id="btnRefreshPorts">刷新</button>
+      <span style="font-size:12px;color:var(--text-3);margin-left:4px;">波特率</span>
+      <select id="baudSelect" class="select mono" style="width:110px;"></select>
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);cursor:pointer;margin:0 4px;">
+        <input type="checkbox" id="serialHexCheck" /> HEX
+      </label>
+      <button class="btn btn-primary" id="btnSerialToggle">打开串口</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- VISUAL HERO 1: OBSIDIAN PRECISION CONSOLE -->
+    <section class="console-stage">
+      <div class="console-bar">
+        <div class="console-bar-row">
+          <input id="incFilter" class="term-input mono" style="flex:1.15;" placeholder="包含词条 / 正则..." />
+          <input id="excFilter" class="term-input mono" style="flex:1;" placeholder="排除如 DEBUG / 心跳..." />
+          <button class="term-btn" id="btnRegex" title="正则匹配">正则 .*</button>
+        </div>
+        <div class="console-bar-row">
+          <div class="term-seg" id="quickSeg">
+            <button data-quick="all" class="active">全部日志</button>
+            <button data-quick="anomaly">仅看异常</button>
+            <button data-quick="watch">仅看监控</button>
+          </div>
+          <div class="console-meta mono">
+            <span id="sizeMeta">0 B / 1.00 GB</span>
+            <span id="lineMeta">0 / 0 行</span>
+            <button class="term-btn on" id="btnAutoScroll">自动滚屏</button>
+            <button class="term-btn" id="btnClearLogs">清空</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="console-body mono" id="consoleBody"></div>
+
+      <div class="console-dock">
+        <span class="dock-prompt mono" id="dockPrompt">STDIN ›</span>
+        <input id="dockInput" class="term-input mono" style="flex:1;" placeholder="向运行中的脚本发送标准输入（回车发送）..." />
+        <button class="btn btn-tonal btn-sm" id="btnDockSend" style="background:rgba(255,255,255,0.10);color:#e6edf3;">发送</button>
+      </div>
+    </section>
+
+    <!-- RIGHT TELEMETRY SIDEBAR -->
+    <aside class="sidebar">
+      <!-- Anomalies Card -->
+      <section class="card panel anomalies">
+        <div class="panel-hdr">
+          <div class="panel-title">
+            <span class="dot red"></span>
+            <span>异常自动保留</span>
+            <span class="count-pill" id="anomCount">0</span>
+          </div>
+          <div class="panel-actions">
+            <button class="btn btn-ghost btn-sm" id="btnClearAnoms">清空</button>
+          </div>
+        </div>
+        <div class="anom-list" id="anomList">
+          <div class="empty-state">暂无异常命中 · 命中 ERROR / Exception / Timeout 时自动固定于此</div>
+        </div>
+      </section>
+
+      <!-- Custom Watch Card -->
+      <section class="card panel watches">
+        <div class="panel-hdr">
+          <div class="panel-title">
+            <span class="dot amber"></span>
+            <span>自定义词条监控</span>
+          </div>
+          <div class="panel-actions">
+            <button class="btn btn-ghost btn-sm" id="btnResetWatches">重置计数</button>
+          </div>
+        </div>
+        <div class="watch-add">
+          <input id="wPattern" class="input sm mono" style="flex:1.1;min-width:0;" placeholder="词条 (如 latency)" />
+          <input id="wName" class="input sm" style="flex:0.8;min-width:0;" placeholder="别名" />
+          <input id="wThresh" class="input sm mono" style="width:74px;" placeholder=">150" />
+          <button class="btn btn-tonal btn-sm" id="btnAddWatch">+ 添加</button>
+        </div>
+        <div class="watch-table-wrap">
+          <table class="watch-table">
+            <thead>
+              <tr>
+                <th>监控词条</th>
+                <th>当前值</th>
+                <th>趋势</th>
+                <th>最小 / 最大</th>
+                <th>状态</th>
+                <th style="width:28px;"></th>
+              </tr>
+            </thead>
+            <tbody id="watchTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VISUAL HERO 2: CHRONOMETER RUNTIME CARD -->
+      <section class="card runtime-card">
+        <div class="runtime-top">
+          <div class="runtime-state">
+            <span class="runtime-kicker">Runtime</span>
+            <div class="runtime-badge">
+              <span class="dot muted" id="statusDot"></span>
+              <span id="statusText">空闲就绪</span>
+            </div>
+          </div>
+          <div class="runtime-clock mono" id="runtimeClock">00:00:00.0</div>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-track">
+            <div class="prog-fill" id="progFill"></div>
+          </div>
+          <div class="prog-pct mono" id="progPct">0.0%</div>
+        </div>
+        <div class="runtime-foot">
+          <span id="progDetail">等待启动脚本</span>
+          <span class="mono" id="etaText">ETA --:--:--</span>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+const state = {
+  mode: "script",
+  theme: "apple",
+  quick: "all",
+  useRegex: false,
+  autoScroll: true,
+  modes: {
+    script: { logs: [], anomalies: [], watches: [], status: "idle", elapsed: "00:00:00.0", pct: 0, detail: "等待启动脚本", eta: "--:--:--", used_bytes: 0, max_bytes: 1073741824 },
+    serial: { logs: [], anomalies: [], watches: [], status: "idle", elapsed: "00:00:00.0", pct: 0, detail: "等待打开串口", eta: "--:--:--", used_bytes: 0, max_bytes: 1073741824 },
+  }
+};
+
+const $ = (id) => document.getElementById(id);
+const api = () => (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+
+function fmtBytes(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1073741824) return `${(n / 1048576).toFixed(2)} MB`;
+  return `${(n / 1073741824).toFixed(2)} GB`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function renderSparkline(hist, alert) {
+  if (!hist || hist.length < 2) return '<span style="color:var(--text-3)">—</span>';
+  const w = 56, h = 18;
+  const min = Math.min(...hist), max = Math.max(...hist);
+  const span = (max - min) || 1;
+  const pts = hist.map((v, i) => {
+    const x = (i / (hist.length - 1)) * w;
+    const y = h - 2 - ((v - min) / span) * (h - 4);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const col = alert ? "var(--red)" : "var(--accent)";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;"><polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+
+function applyTheme(t) {
+  state.theme = t;
+  document.documentElement.setAttribute("data-theme", t);
+  document.querySelectorAll("#themeSeg button").forEach(b => b.classList.toggle("active", b.dataset.theme === t));
+}
+
+function applyMode(m) {
+  state.mode = m;
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
+  $("scriptControls").classList.toggle("hidden", m !== "script");
+  $("serialControls").classList.toggle("hidden", m !== "serial");
+  $("dockPrompt").textContent = m === "script" ? "STDIN ›" : "TX ›";
+  $("dockInput").placeholder = m === "script" ? "向运行中的脚本发送标准输入（回车发送）..." : "输入串口发送内容（回车发送）...";
+  renderAll();
+}
+
+function matchesFilter(entry) {
+  if (state.quick === "anomaly" && !entry.is_anomaly) return false;
+  if (state.quick === "watch" && (!entry.matched_watches || !entry.matched_watches.length)) return false;
+  const inc = $("incFilter").value.trim();
+  const exc = $("excFilter").value.trim();
+  const txt = entry.text || "";
+  if (inc) {
+    if (state.useRegex) {
+      try { if (!new RegExp(inc, "i").test(txt)) return false; } catch { return true; }
+    } else if (!txt.toLowerCase().includes(inc.toLowerCase())) return false;
+  }
+  if (exc) {
+    if (state.useRegex) {
+      try { if (new RegExp(exc, "i").test(txt)) return false; } catch {}
+    } else if (txt.toLowerCase().includes(exc.toLowerCase())) return false;
+  }
+  return true;
+}
+
+function buildLogHtml(e) {
+  const cls = e.is_anomaly ? "anomaly" : (e.matched_watches && e.matched_watches.length ? "watch" : e.stream);
+  return `<div class="log-line ${e.is_anomaly ? "is-anomaly" : ""}" data-line="${e.line_no}">` +
+    `<span class="log-ts">${escapeHtml(e.timestamp)}</span>` +
+    `<span class="log-no">#${e.line_no}</span>` +
+    `<span class="log-text ${cls}">${escapeHtml(e.text)}</span>` +
+  `</div>`;
+}
+
+function renderLogsFull() {
+  const m = state.modes[state.mode];
+  const filtered = m.logs.filter(matchesFilter);
+  const body = $("consoleBody");
+  body.innerHTML = filtered.map(buildLogHtml).join("");
+  $("lineMeta").textContent = `${filtered.length} / ${m.logs.length} 行`;
+  $("sizeMeta").textContent = `${fmtBytes(m.used_bytes)} / ${fmtBytes(m.max_bytes)}`;
+  if (state.autoScroll) body.scrollTop = body.scrollHeight;
+}
+
+function appendLogsIncremental(newEntries) {
+  const m = state.modes[state.mode];
+  const body = $("consoleBody");
+  let html = "";
+  for (const e of newEntries) {
+    if (matchesFilter(e)) html += buildLogHtml(e);
+  }
+  if (html) {
+    body.insertAdjacentHTML("beforeend", html);
+    if (body.childElementCount > 4000) {
+      while (body.childElementCount > 3500) body.firstElementChild.remove();
+    }
+    if (state.autoScroll) body.scrollTop = body.scrollHeight;
+  }
+  const visible = body.childElementCount;
+  $("lineMeta").textContent = `${visible} / ${m.logs.length} 行`;
+  $("sizeMeta").textContent = `${fmtBytes(m.used_bytes)} / ${fmtBytes(m.max_bytes)}`;
+}
+
+function renderAnomalies() {
+  const m = state.modes[state.mode];
+  const pill = $("anomCount");
+  pill.textContent = m.anomalies.length;
+  pill.classList.toggle("has-err", m.anomalies.length > 0);
+  const list = $("anomList");
+  if (!m.anomalies.length) {
+    list.innerHTML = '<div class="empty-state">暂无异常命中 · 命中 ERROR / Exception / Timeout 时自动固定于此</div>';
+    return;
+  }
+  list.innerHTML = m.anomalies.slice(-200).reverse().map(a => `
+    <div class="anom-item" tabindex="0" role="button" onclick="jumpToLine(${a.line_no})" onkeydown="if(event.key==='Enter'||event.key===' ')jumpToLine(${a.line_no})">
+      <div class="anom-head mono">
+        <span class="anom-badge">${escapeHtml(a.anomaly_rule || "ERROR")}</span>
+        <span>#${a.line_no}</span>
+        <span>${escapeHtml(a.timestamp)}</span>
+      </div>
+      <div class="anom-msg mono">${escapeHtml(a.text)}</div>
+    </div>
+  `).join("");
+}
+
+window.jumpToLine = function(lineNo) {
+  if (state.quick !== "all" || $("incFilter").value || $("excFilter").value) {
+    state.quick = "all";
+    $("incFilter").value = "";
+    $("excFilter").value = "";
+    document.querySelectorAll("#quickSeg button").forEach(b => b.classList.toggle("active", b.dataset.quick === "all"));
+    renderLogsFull();
+  }
+  const el = $("consoleBody").querySelector(`[data-line="${lineNo}"]`);
+  if (el) {
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 1400);
+  }
+};
+
+function renderWatches() {
+  const m = state.modes[state.mode];
+  const tb = $("watchTbody");
+  if (!m.watches.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:20px;">暂无监控词条</td></tr>';
+    return;
+  }
+  tb.innerHTML = m.watches.map((w, idx) => {
+    const minmax = (w.min !== null && w.max !== null) ? `${w.min} / ${w.max}` : "—";
+    const statusCls = w.alert ? "alert" : (w.hits > 0 ? "ok" : "");
+    const statusTxt = w.alert ? `告警 ${w.threshold}` : (w.hits > 0 ? `${w.hits} 次` : "等待");
+    return `
+      <tr class="${w.alert ? "is-alert" : ""}">
+        <td style="font-weight:600;">${escapeHtml(w.name)}</td>
+        <td class="mono" style="font-weight:700;">${escapeHtml(w.latest)}</td>
+        <td>${renderSparkline(w.history, w.alert)}</td>
+        <td class="mono" style="color:var(--text-2);font-size:11.5px;">${minmax}</td>
+        <td><span class="watch-status ${statusCls}">${escapeHtml(statusTxt)}</span></td>
+        <td><button class="del-btn" onclick="deleteWatch(${idx})" title="删除">×</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+window.deleteWatch = async function(idx) {
+  const a = api();
+  if (a) {
+    const res = await a.delete_watch(state.mode, idx);
+    state.modes[state.mode].watches = res.watches;
+  } else {
+    state.modes[state.mode].watches.splice(idx, 1);
+  }
+  renderWatches();
+};
+
+function renderRuntime() {
+  const m = state.modes[state.mode];
+  $("runtimeClock").textContent = m.elapsed || "00:00:00.0";
+  $("progFill").style.width = `${Math.min(100, Math.max(0, m.pct || 0))}%`;
+  $("progPct").textContent = `${Number(m.pct || 0).toFixed(1)}%`;
+  $("progDetail").textContent = m.detail || "";
+  $("etaText").textContent = `ETA ${m.eta || "--:--:--"}`;
+
+  const dot = $("statusDot");
+  dot.className = "dot";
+  if (m.status === "running") {
+    dot.classList.add("green", "pulse");
+    $("statusText").textContent = state.mode === "script" ? "压测运行中" : "串口在线";
+  } else if (m.status === "paused") {
+    dot.classList.add("amber");
+    $("statusText").textContent = "已挂起暂停";
+  } else if (m.status === "done") {
+    dot.classList.add("green");
+    $("statusText").textContent = "执行完成";
+  } else if (m.status === "error") {
+    dot.classList.add("red");
+    $("statusText").textContent = "异常终止";
+  } else {
+    dot.classList.add("muted");
+    $("statusText").textContent = "空闲就绪";
+  }
+
+  // Script buttons state
+  const s = state.modes.script.status;
+  $("btnRun").disabled = (s === "running");
+  $("btnRunLabel").textContent = (s === "paused") ? "继续 (F5)" : "运行 (F5)";
+  $("btnPause").disabled = (s !== "running");
+  $("btnStop").disabled = (s !== "running" && s !== "paused");
+
+  // Serial toggle button
+  const serOn = state.modes.serial.status === "running";
+  $("btnSerialToggle").textContent = serOn ? "断开串口" : "打开串口";
+  $("btnSerialToggle").className = serOn ? "btn btn-danger" : "btn btn-primary";
+}
+
+function renderAll() {
+  renderLogsFull();
+  renderAnomalies();
+  renderWatches();
+  renderRuntime();
+}
+
+// Event Wiring
+document.querySelectorAll("#themeSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    applyTheme(btn.dataset.theme);
+    const a = api();
+    if (a) a.set_theme(btn.dataset.theme);
+  });
+});
+
+document.querySelectorAll("#modeSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    applyMode(btn.dataset.mode);
+    const a = api();
+    if (a) a.set_mode(btn.dataset.mode);
+  });
+});
+
+document.querySelectorAll("#quickSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.quick = btn.dataset.quick;
+    document.querySelectorAll("#quickSeg button").forEach(b => b.classList.toggle("active", b === btn));
+    renderLogsFull();
+  });
+});
+
+$("incFilter").addEventListener("input", renderLogsFull);
+$("excFilter").addEventListener("input", renderLogsFull);
+$("btnRegex").addEventListener("click", () => {
+  state.useRegex = !state.useRegex;
+  $("btnRegex").classList.toggle("on", state.useRegex);
+  renderLogsFull();
+});
+$("btnAutoScroll").addEventListener("click", () => {
+  state.autoScroll = !state.autoScroll;
+  $("btnAutoScroll").classList.toggle("on", state.autoScroll);
+});
+
+$("btnRun").addEventListener("click", async () => {
+  const a = api();
+  if (a) await a.start_script($("cmdInput").value, $("cwdInput").value, parseInt($("repeatInput").value || "1", 10));
+});
+$("btnPause").addEventListener("click", async () => { const a = api(); if (a) await a.pause_script(); });
+$("btnStop").addEventListener("click", async () => { const a = api(); if (a) await a.stop_script(); });
+
+$("btnBrowseFile").addEventListener("click", async () => {
+  const a = api();
+  if (a) { const p = await a.browse_file(); if (p) $("cmdInput").value = p; }
+});
+$("btnBrowseCwd").addEventListener("click", async () => {
+  const a = api();
+  if (a) { const d = await a.browse_folder(); if (d) $("cwdInput").value = d; }
+});
+$("btnExport").addEventListener("click", async () => {
+  const a = api();
+  if (a) await a.export_report(state.mode);
+});
+
+$("btnClearLogs").addEventListener("click", async () => {
+  const a = api();
+  if (a) await a.clear_logs(state.mode);
+  state.modes[state.mode].logs = [];
+  state.modes[state.mode].used_bytes = 0;
+  renderLogsFull();
+});
+$("btnClearAnoms").addEventListener("click", async () => {
+  const a = api();
+  if (a) await a.clear_anomalies(state.mode);
+  state.modes[state.mode].anomalies = [];
+  renderAnomalies();
+});
+
+$("btnAddWatch").addEventListener("click", async () => {
+  const pat = $("wPattern").value.trim();
+  if (!pat) return;
+  const a = api();
+  if (a) {
+    const res = await a.add_watch(state.mode, pat, $("wName").value.trim(), $("wThresh").value.trim(), false);
+    if (res.ok) state.modes[state.mode].watches = res.watches;
+  } else {
+    state.modes[state.mode].watches.push({ name: $("wName").value.trim() || pat, pattern: pat, threshold: $("wThresh").value.trim(), hits: 0, latest: "-", min: null, max: null, alert: false, history: [] });
+  }
+  $("wPattern").value = ""; $("wName").value = ""; $("wThresh").value = "";
+  renderWatches();
+});
+
+$("btnResetWatches").addEventListener("click", async () => {
+  const a = api();
+  if (a) await a.reset_watches(state.mode);
+  state.modes[state.mode].watches.forEach(w => { w.hits = 0; w.latest = "-"; w.min = null; w.max = null; w.alert = false; w.history = []; });
+  renderWatches();
+});
+
+async function doDockSend() {
+  const txt = $("dockInput").value;
+  if (!txt) return;
+  const a = api();
+  if (a) {
+    if (state.mode === "script") await a.send_stdin(txt);
+    else await a.send_serial(txt, $("serialHexCheck").checked, "CRLF");
+  }
+  $("dockInput").value = "";
+}
+$("btnDockSend").addEventListener("click", doDockSend);
+$("dockInput").addEventListener("keydown", e => { if (e.key === "Enter") doDockSend(); });
+
+$("btnRefreshPorts").addEventListener("click", async () => {
+  const a = api();
+  if (a) populatePorts(await a.refresh_ports());
+});
+$("btnSerialToggle").addEventListener("click", async () => {
+  const a = api();
+  if (a) await a.toggle_serial($("portSelect").value, parseInt($("baudSelect").value || "115200", 10), $("serialHexCheck").checked);
+});
+
+window.addEventListener("keydown", e => {
+  if (e.key === "F5") { e.preventDefault(); if (state.mode === "script" && !$("btnRun").disabled) $("btnRun").click(); }
+});
+
+function populatePorts(ports, selected) {
+  const sel = $("portSelect");
+  sel.innerHTML = (ports && ports.length ? ports : ["未检测到可用串口"]).map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+  if (selected) sel.value = selected;
+}
+
+function loadDemoPreview() {
+  const urlTheme = new URLSearchParams(location.search).get("theme");
+  if (urlTheme) applyTheme(urlTheme);
+  $("cwdInput").value = "C:\\Users\\masensen\\Desktop\\github_project";
+  $("cmdInput").value = "python demo_stress_test.py --rounds 5 --interval 50ms";
+  populatePorts(["COM11 · USB-SERIAL CH343", "COM4 · CP210x UART Bridge"]);
+  $("baudSelect").innerHTML = [9600, 115200, 460800, 921600].map(b => `<option ${b===115200?"selected":""}>${b}</option>`).join("");
+
+  const s = state.modes.script;
+  s.status = "running";
+  s.elapsed = "00:04:18.6";
+  s.pct = 64.0;
+  s.detail = "第 2 / 5 轮 · 32 / 50 步";
+  s.eta = "00:01:48";
+  s.used_bytes = 248320;
+  s.logs = [
+    { line_no: 1, timestamp: "14:40:12.104", stream: "system", text: "StressTerm 会话已启动 · 目标脚本: demo_stress_test.py (共 5 轮压测)", is_anomaly: false, matched_watches: [] },
+    { line_no: 2, timestamp: "14:40:12.418", stream: "stdout", text: "[01/50] 设备握手完成: CH343 (115200bps) latency=18.4ms qps=412 temp=44.2", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 3, timestamp: "14:40:13.092", stream: "stdout", text: "[12/50] 批量指令校验通过: crc=0x9A3F latency=24.1ms qps=438 temp=47.8", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 4, timestamp: "14:40:14.210", stream: "stdout", text: "[24/50] 长稳帧率采样正常: fps=59.8 latency=31.6ms qps=426 temp=52.3", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 5, timestamp: "14:40:15.887", stream: "stderr", text: "[31/50] ERROR: Timeout waiting for ACK on /v2/sync (latency=184.7ms, retry=1/3)", is_anomaly: true, anomaly_rule: "TIMEOUT", matched_watches: ["延迟(ms)"] },
+    { line_no: 6, timestamp: "14:40:16.104", stream: "stdout", text: "[32/50] 自动重试成功: 链路恢复正常 latency=29.2ms qps=419 temp=54.1", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 7, timestamp: "14:40:17.340", stream: "stdout", text: "[38/50] 内存驻留平稳: rss=142.6MB latency=27.8ms qps=431 temp=55.6", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 8, timestamp: "14:40:18.015", stream: "stdout", text: "[44/50] 写入完整性校验通过: blocks=2048/2048 latency=25.4ms qps=442 temp=56.1", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+  ];
+  s.anomalies = [s.logs[4]];
+  s.watches = [
+    { name: "延迟(ms)", pattern: "latency", threshold: ">150", hits: 7, latest: "184.7", min: 18.4, max: 184.7, alert: true, history: [18.4, 24.1, 31.6, 184.7, 29.2, 27.8, 25.4] },
+    { name: "QPS", pattern: "qps", threshold: "", hits: 7, latest: "442", min: 412, max: 442, alert: false, history: [412, 438, 426, 419, 431, 442] },
+    { name: "温度(C)", pattern: "temp", threshold: ">85", hits: 7, latest: "56.1", min: 44.2, max: 56.1, alert: false, history: [44.2, 47.8, 52.3, 54.1, 55.6, 56.1] },
+  ];
+  renderAll();
+}
+
+async function bootPyWebView() {
+  const a = api();
+  if (!a) return loadDemoPreview();
+  const init = await a.get_init_state();
+  $("verText").textContent = `v${init.version}`;
+  $("cmdInput").value = init.command;
+  $("cwdInput").value = init.cwd;
+  $("repeatInput").value = init.repeat;
+  populatePorts(init.serial_ports, init.serial_port);
+  $("baudSelect").innerHTML = init.baudrates.map(b => `<option value="${b}" ${b===init.serial_baud?"selected":""}>${b}</option>`).join("");
+  applyTheme(init.theme);
+
+  for (const k of ["script", "serial"]) {
+    Object.assign(state.modes[k], init[k]);
+  }
+  applyMode(init.active_mode);
+
+  // Poll loop (90ms)
+  setInterval(async () => {
+    try {
+      const delta = await a.poll();
+      for (const k of ["script", "serial"]) {
+        const d = delta[k];
+        const m = state.modes[k];
+        m.status = d.status; m.elapsed = d.elapsed; m.pct = d.pct; m.detail = d.detail;
+        m.eta = d.eta; m.used_bytes = d.used_bytes; m.max_bytes = d.max_bytes; m.watches = d.watches;
+        if (d.logs && d.logs.length) {
+          m.logs.push(...d.logs);
+          if (m.logs.length > 6000) m.logs.splice(0, m.logs.length - 6000);
+          if (k === state.mode) appendLogsIncremental(d.logs);
+        }
+        if (d.anomalies && d.anomalies.length) {
+          m.anomalies.push(...d.anomalies);
+          if (k === state.mode) renderAnomalies();
+        }
+      }
+      renderWatches();
+      renderRuntime();
+    } catch {}
+  }, 90);
+}
+
+window.addEventListener("pywebviewready", bootPyWebView);
+setTimeout(() => { if (!api()) loadDemoPreview(); }, 250);
+</script>
+</body>
+</html>

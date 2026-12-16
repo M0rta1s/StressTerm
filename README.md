@@ -1,6 +1,6 @@
 # <img src="assets/stressterm.png" width="48" height="48" align="center" alt="Icon" /> StressTerm
 
-一个面向自动化脚本压测、嵌入式串口调试与长时间稳定性测试的桌面终端工具，基于 Python 与 Tkinter 构建（零第三方运行时依赖）。V1.0.1 起在统一界面中同时支持**脚本压测（CMD）**与**串口终端（SERIAL）**双模式，V1.0.2 优化了 Windows 原生串口重叠 I/O（Overlapped I/O）与取消时序，避免高频 `CancelIoEx` 触发第三方 USB 转串口驱动（如 CH343）的内核竞态问题，V1.0.3 新增关闭串口自动保存日志，V1.0.4 将脚本压测 CMD 与串口终端的单模式日志储存上限提升至 1 GB 并取消默认行数限制（按大小上限自动淘汰），**V1.0.5 全面升级为赛博朋克（Cyberpunk HUD）霓虹视觉风格（业务功能保持完全兼容）**；原生支持异常自动保留、右下角实时运行时间与进度估算、自定义词条数值监控、词条实时过滤、退出自动暂停与断点续跑，以及单/多指令定时发送。
+一个面向自动化脚本压测、嵌入式串口调试与长时间稳定性测试的现代桌面终端工具。**V2.0.0 全新升级为原生 Windows Edge WebView2 桌面端（Apple / Claude / Obsidian 三套工作室主题实时热切换）**，在保留全部经过验证的 Python 底层引擎（脚本压测 CMD + 原生 Win32 重叠 I/O 串口 TERMINAL、1 GB 分段环形日志、进程树挂起断点续跑）的基础上，带来「白瓷外壳 × 黑曜石精密终端舞台」的高对比视觉体验、实时 SVG 词条趋势微折线图、圆角胶囊进度条与精密计时器；同时仍支持通过 `--legacy-tk` 回退至零依赖 Tkinter 界面。
 
 [GitHub Releases 下载最新版](https://github.com/sekior11/StressTerm/releases)
 
@@ -13,7 +13,7 @@ StressTerm 专为嵌入式联调、App 自动化压测（如 ADB/UiAutomator 稳
 - 左侧主终端实时流式输出与 STDIN / 串口 TX 交互
 - **原生串口终端（V1.0.1 新增）**：零第三方依赖枚举 COM 口与串口读写，支持波特率、数据位、校验位、停止位、流控、DTR/RTS、UTF-8/GBK 编码与 HEX 收发显示
 - **定时发送指令（V1.0.1 新增）**：支持单指令按毫秒周期/次数定时发送，以及多指令「独立周期」与「顺序轮询」定时队列
-- **赛博朋克 HUD 视觉主题（V1.0.5 新增）**：深邃黑曜靛蓝底色搭配电光青 / 霓虹洋红 / 赛博荧光黄三色霓虹顶栏、HUD 分段刻度进度条、悬停霓虹边框微交互及 Windows DWM 暗色标题栏
+- **现代 WebView2 桌面架构与三套工作室主题（V2.0.0 全新重构）**：基于 `pywebview` 原生调用 Windows 11 内置 Edge WebView2，采用「白瓷建筑感外壳 × 黑曜石精密终端舞台」高对比视觉语言，顶部支持一键实时热切换 **`Apple` / `Claude` / `Obsidian`** 三套主题，并新增词条监控实时内联 SVG 趋势折线图与圆角胶囊进度条
 - **1 GB 大日志分段储存（V1.0.4 新增）**：脚本压测与串口终端各自独立享有 1 GB（可配置）分段环形日志存储，默认不限行数、超限时按大小自动滚动淘汰并支持流式导出
 - 词条实时包含 / 排除过滤与视图快捷切换
 - 右上角异常自动保留区（支持双击定位到主终端对应行）
@@ -90,22 +90,36 @@ StressTerm/
 │   ├── github-icon.svg      # 设置窗口 GitHub 矢量图标
 │   └── screenshot-main.png  # 主界面预览截图
 ├── stressterm/
-│   ├── __init__.py          # 版本信息（V1.0.5）
+│   ├── __init__.py          # 版本信息（V2.0.0）
 │   ├── engine.py            # 日志引擎、异常检测、词条监控、过滤与进程流控制
 │   ├── proc_utils.py        # Windows 进程树挂起、恢复、句柄保活与终止工具
 │   ├── serial_utils.py      # 零依赖 Win32 串口驱动、枚举与定时指令调度器
-│   └── ui.py                # Cyberpunk Neon-Cyan & Magenta 赛博朋克桌面界面
+│   ├── themes.py            # Apple / Claude / Obsidian 多主题色板定义
+│   ├── web_app.py           # V2.0.0 原生 WebView2 桌面端与引擎桥接层
+│   ├── web_ui/
+│   │   └── index.html       # V2.0.0 现代 Apple / Claude / Obsidian 前端界面
+│   └── ui.py                # 经典 Tkinter 桌面界面（支持 --legacy-tk 回退）
 └── tests/
     ├── test_engine.py       # 核心引擎、进程挂起续跑与 UI 冒烟测试
-    └── test_serial.py       # 串口收发、HEX 编解码、定时调度与 UI 集成测试
+    ├── test_serial.py       # 串口收发、HEX 编解码、定时调度与 UI 集成测试
+    ├── test_themes.py       # 多主题切换与配置持久化测试
+    └── test_web_bridge.py   # V2.0.0 WebView2 桥接层端到端测试
 ```
 
 ## 本地运行
 
-环境要求：Python 3.10+（推荐 Python 3.12+ / 3.15，内置 Tkinter，无需安装第三方运行库）。
+环境要求：Python 3.10+（推荐 Python 3.12+ / 3.15），安装 `pywebview` 即可运行 V2.0.0 现代 WebView2 桌面端（Windows 10/11 已内置 Edge WebView2）：
 
 ```bash
+pip install pywebview
 python main.py
+```
+
+支持通过命令行参数指定主题、模式或回退至经典零依赖 Tkinter 界面：
+
+```bash
+python main.py --theme claude        # 支持 apple / claude / obsidian
+python main.py --legacy-tk           # 使用经典 Tkinter 界面（零第三方依赖）
 ```
 
 也支持通过命令行参数预填并自动启动目标脚本：

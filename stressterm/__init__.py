@@ -1,3 +1,3 @@
 """StressTerm - Automated Script & Serial Stress-Testing Terminal."""
 
-__version__ = "1.0.5"
+__version__ = "2.0.0"
