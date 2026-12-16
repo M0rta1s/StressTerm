@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>StressTerm</title>
+<link rel="icon" type="image/png" href="../../assets/stressterm.png" />
 <style>
   :root, :root[data-theme="apple"] {
     --ground: #eceff4;
@@ -190,8 +191,15 @@
 
   .brand {
     display: flex;
-    align-items: baseline;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: block;
   }
   .brand-name {
     font-size: 15px;
@@ -757,6 +765,7 @@
     <div class="topbar">
       <div class="brand-group">
         <div class="brand">
+          <img class="brand-icon" src="../../assets/stressterm.png" alt="StressTerm" />
           <span class="brand-name">StressTerm</span>
           <span class="brand-ver" id="verText">v2.0.0</span>
         </div>

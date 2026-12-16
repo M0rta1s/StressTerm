@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('assets/stressterm.ico', 'assets'), ('assets/github-icon.svg', 'assets'), ('assets/github-icon.png', 'assets'), ('stressterm/web_ui/index.html', 'stressterm/web_ui')]
+datas = [('assets/stressterm.ico', 'assets'), ('assets/stressterm.png', 'assets'), ('assets/github-icon.svg', 'assets'), ('assets/github-icon.png', 'assets'), ('stressterm/web_ui/index.html', 'stressterm/web_ui')]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('webview')
