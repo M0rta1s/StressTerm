@@ -285,6 +285,54 @@ class TestWebBridge(unittest.TestCase):
             finally:
                 bridge.shutdown()
 
+    def test_export_report_streams_disk_log_store(self) -> None:
+        import os
+        import types
+        from unittest.mock import patch
+
+        stub_webview = types.SimpleNamespace(FileDialog=types.SimpleNamespace(SAVE="save"))
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = os.path.join(tmpdir, "script_report.txt")
+            bridge = StressTermWebBridge(config_path=None, session_dir=tmpdir)
+            try:
+                bridge._on_engine_event(
+                    "script",
+                    {"type": "line", "stream": "stdout", "text": "[10/20] latency=188.5 状态正常"},
+                )
+                bridge._on_engine_event(
+                    "script",
+                    {"type": "line", "stream": "stderr", "text": "ERROR: timeout waiting for ack"},
+                )
+
+                with patch.dict(sys.modules, {"webview": stub_webview}):
+                    # Cancelled dialog returns ok=False without writing
+                    bridge.bind_window(types.SimpleNamespace(create_file_dialog=lambda *a, **kw: None))
+                    self.assertEqual(bridge.export_report("script"), {"ok": False})
+                    self.assertFalse(os.path.exists(out_path))
+
+                    # Valid save path streams full logs via DiskLogStore.write_to
+                    bridge.bind_window(types.SimpleNamespace(create_file_dialog=lambda *a, **kw: out_path))
+                    res = bridge.export_report("script")
+                    self.assertTrue(res["ok"])
+                    self.assertEqual(res["path"], out_path)
+
+                with open(out_path, "r", encoding="utf-8") as f:
+                    content = f.read()
+
+                self.assertIn(f"=== StressTerm V{__version__} Report (SCRIPT) ===", content)
+                self.assertIn("Anomalies: 1 | Total Logs: 2", content)
+                self.assertIn("--- WATCH METRICS ---", content)
+                self.assertIn("latest=188.5", content)
+                self.assertIn("--- ANOMALIES ---", content)
+                self.assertIn("ERROR: timeout waiting for ack", content)
+                self.assertIn("--- FULL LOGS ---", content)
+                self.assertIn("状态正常", content)
+
+                snap = bridge.poll()["script"]
+                self.assertTrue(any("报告已导出:" in entry["text"] for entry in snap["logs"]))
+            finally:
+                bridge.shutdown()
+
 
 if __name__ == "__main__":
     unittest.main()
