@@ -8,6 +8,7 @@ DiskLogStore, FilterConfig) while powering a modern Apple/Claude-grade HTML/CSS 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import base64
 import json
 import os
 import queue
@@ -15,6 +16,7 @@ import sys
 import threading
 import time
 from typing import Any, Optional
+import webbrowser
 
 from stressterm import __version__
 from stressterm.engine import (
@@ -55,8 +57,19 @@ def _resource_path(rel_path: str) -> str:
     return os.path.join(base, rel_path)
 
 
+def _load_brand_icon_data_uri() -> str:
+    icon_path = _resource_path(os.path.join("assets", "stressterm.png"))
+    try:
+        with open(icon_path, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode("ascii")
+        return f"data:image/png;base64,{b64}"
+    except Exception:
+        return ""
+
+
 DEFAULT_CONFIG_FILE = os.path.join(_app_base_dir(), "stressterm_config.json")
 DEFAULT_SESSION_DIR = os.path.join(_app_base_dir(), ".stressterm_session")
+GITHUB_REPO_URL = "https://github.com/sekior11/StressTerm"
 
 
 @dataclass
@@ -75,8 +88,12 @@ class _WebModeState:
     status: str = "idle"  # idle | running | paused | done | error
     started_at: float = 0.0
     elapsed_offset: float = 0.0
+    run_started_at: float = 0.0
+    run_elapsed_offset: float = 0.0
     run_idx: int = 1
     repeat_total: int = 1
+    step_current: Optional[int] = None
+    step_total: Optional[int] = None
     pending_logs: list[dict[str, Any]] = field(default_factory=list)
     pending_anomalies: list[dict[str, Any]] = field(default_factory=list)
     version_seq: int = 0
@@ -115,10 +132,19 @@ class StressTermWebBridge:
         self.serial_port = initial_port or ""
         self.serial_baud = 115200
         self.serial_bytesize = 8
-        self.serial_parity = "N"
-        self.serial_stopbits = 1.0
+        self.serial_parity = "None"
+        self.serial_stopbits = "1"
+        self.serial_encoding = "utf-8"
+        self.serial_ending = "\\r\\n"
+        self.serial_dtr = True
+        self.serial_rts = True
         self.serial_hex_display = False
         self.serial_show_tx = True
+        self.scheduled_commands: list[ScheduledCommand] = []
+        self._sched_source = ""
+        self._sched_mode = "independent"
+        self._sched_seq_rounds = 0
+        self._brand_icon_uri = _load_brand_icon_data_uri()
 
         tag = f"web_{os.getpid()}_{id(self)}"
         max_bytes = self.max_log_size_mb * 1024 * 1024
@@ -163,6 +189,7 @@ class StressTermWebBridge:
         self.scheduler = CommandScheduler(
             send_callback=self._scheduled_send_cb,
             on_event=lambda ev: self._on_engine_event("serial", ev),
+            encoding_getter=lambda: self.serial_encoding,
         )
 
     def bind_window(self, window: Any) -> None:
@@ -216,6 +243,26 @@ class StressTermWebBridge:
                     self.serial_port = str(sdata["port"])
                 if sdata.get("baudrate"):
                     self.serial_baud = int(sdata["baudrate"])
+                if sdata.get("encoding"):
+                    enc = str(sdata["encoding"]).lower()
+                    if enc in ("utf-8", "gbk", "ascii", "latin-1"):
+                        self.serial_encoding = enc
+                if sdata.get("line_ending") is not None:
+                    self.serial_ending = str(sdata["line_ending"])
+                if "dtr" in sdata:
+                    self.serial_dtr = bool(sdata["dtr"])
+                if "rts" in sdata:
+                    self.serial_rts = bool(sdata["rts"])
+                if sdata.get("schedule_mode") in ("independent", "sequential"):
+                    self._sched_mode = str(sdata["schedule_mode"])
+                if sdata.get("schedule_seq_rounds") is not None:
+                    self._sched_seq_rounds = max(0, int(sdata["schedule_seq_rounds"]))
+                if isinstance(sdata.get("scheduled_commands"), list):
+                    self.scheduled_commands = [
+                        ScheduledCommand.from_dict(x)
+                        for x in sdata["scheduled_commands"]
+                        if isinstance(x, dict)
+                    ]
         except Exception:
             pass
 
@@ -237,6 +284,13 @@ class StressTermWebBridge:
                 "serial": {
                     "port": extract_port_device(self.serial_port),
                     "baudrate": str(self.serial_baud),
+                    "encoding": self.serial_encoding,
+                    "line_ending": self.serial_ending,
+                    "dtr": self.serial_dtr,
+                    "rts": self.serial_rts,
+                    "schedule_mode": self._sched_mode,
+                    "schedule_seq_rounds": self._sched_seq_rounds,
+                    "scheduled_commands": [t.to_dict() for t in self.scheduled_commands],
                 },
             }
             with open(self.config_path, "w", encoding="utf-8") as f:
@@ -284,23 +338,31 @@ class StressTermWebBridge:
                 rule_name = force_anomaly
 
             matched_watches: list[str] = []
-            for w in ws.watch_rules:
-                if w.enabled and w.process_line(clean, line_no):
-                    matched_watches.append(w.name)
+            if stream != "system":
+                for w in ws.watch_rules:
+                    if w.enabled and w.process_line(clean, line_no):
+                        matched_watches.append(w.name)
 
-            prog = parse_progress(clean)
-            if prog is not None:
-                if isinstance(prog, tuple):
-                    pct = float(prog[0])
-                    detail_txt = str(prog[2]) if len(prog) >= 3 and isinstance(prog[2], str) else ""
-                else:
-                    pct = float(prog)
-                    detail_txt = ""
-                ws.current_run_pct = pct
-                done_runs = max(0, ws.run_idx - 1)
-                ws.overall_pct = min(100.0, ((done_runs + ws.current_run_pct / 100.0) / max(1, ws.repeat_total)) * 100.0)
-                if detail_txt:
-                    ws.progress_detail = detail_txt
+                prog = parse_progress(clean)
+                if prog is not None:
+                    cur, total, raw_pct = prog
+                    pct = max(0.0, min(100.0, float(raw_pct)))
+                    ws.current_run_pct = pct
+                    # Script progress tracks single-run execution progress directly, not repeat count
+                    ws.overall_pct = pct
+                    ws.step_current = cur
+                    ws.step_total = total
+                    if mode == "script":
+                        round_tag = f" · 第 {ws.run_idx}/{ws.repeat_total} 轮" if ws.repeat_total > 1 else ""
+                        if cur is not None and total is not None:
+                            ws.progress_detail = f"单次进度 {cur} / {total}{round_tag}"
+                        else:
+                            ws.progress_detail = f"单次进度 {pct:.1f}%{round_tag}"
+                    else:
+                        if cur is not None and total is not None:
+                            ws.progress_detail = f"串口进度 {cur} / {total}"
+                        else:
+                            ws.progress_detail = f"串口进度 {pct:.1f}%"
 
             entry = LogEntry(
                 line_no=line_no,
@@ -334,45 +396,82 @@ class StressTermWebBridge:
                 ws.run_idx = int(ev.get("run_idx", ev.get("run_index", 1)))
                 ws.repeat_total = int(ev.get("repeat_count", 1))
                 ws.current_run_pct = 0.0
+                ws.overall_pct = 0.0
+                ws.step_current = None
+                ws.step_total = None
                 ws.status = "running"
+                now_mono = time.monotonic()
                 if ws.started_at == 0.0:
-                    ws.started_at = time.monotonic()
-                ws.progress_detail = f"第 {ws.run_idx} / {ws.repeat_total} 轮运行中"
+                    ws.started_at = now_mono
+                ws.run_started_at = now_mono
+                ws.run_elapsed_offset = 0.0
+                ws.progress_detail = (
+                    "脚本执行中..." if ws.repeat_total <= 1 else f"单次执行中 · 第 {ws.run_idx}/{ws.repeat_total} 轮"
+                )
                 self._append_line(mode, "system", f"开始第 {ws.run_idx}/{ws.repeat_total} 轮执行: {self.command}")
-            elif kind == "run_exit":
+            elif kind in ("run_end", "run_exit"):
                 rc = ev.get("returncode", 0)
                 if rc not in (0, None):
                     self._append_line(mode, "stderr", f"进程异常退出 (EXIT_CODE={rc})", force_anomaly="EXIT_CODE")
                 else:
                     ws.current_run_pct = 100.0
-                    ws.overall_pct = min(100.0, (ws.run_idx / max(1, ws.repeat_total)) * 100.0)
+                    ws.overall_pct = 100.0
+                    if ws.step_current is None:
+                        round_tag = f" · 第 {ws.run_idx}/{ws.repeat_total} 轮" if ws.repeat_total > 1 else ""
+                        ws.progress_detail = f"单次执行完成{round_tag}"
             elif kind == "finished":
+                now_mono = time.monotonic()
                 if ws.started_at > 0:
-                    ws.elapsed_offset += time.monotonic() - ws.started_at
+                    ws.elapsed_offset += now_mono - ws.started_at
                     ws.started_at = 0.0
+                if ws.run_started_at > 0:
+                    ws.run_elapsed_offset += now_mono - ws.run_started_at
+                    ws.run_started_at = 0.0
                 ws.status = "done"
-                ws.overall_pct = 100.0 if not ev.get("stopped") else ws.overall_pct
-                ws.progress_detail = "已停止" if ev.get("stopped") else "全部轮次执行完成"
+                stopped = bool(ev.get("stopped", False))
+                ws.overall_pct = 100.0 if not stopped else ws.overall_pct
+                if stopped:
+                    ws.progress_detail = "已停止"
+                elif ws.step_current is not None and ws.step_total is not None:
+                    round_tag = f"（共 {ws.repeat_total} 轮）" if ws.repeat_total > 1 else ""
+                    ws.progress_detail = f"执行完成 · {ws.step_current}/{ws.step_total}{round_tag}"
+                else:
+                    ws.progress_detail = "执行完成" if ws.repeat_total <= 1 else f"全部 {ws.repeat_total} 轮执行完成"
                 self._append_line(mode, "system", ws.progress_detail)
             elif kind == "error":
                 ws.status = "error"
                 self._append_line(mode, "stderr", str(ev.get("message", "执行出错")), force_anomaly="ERROR")
-            elif kind == "serial_open":
+            elif kind in ("serial_opened", "serial_open"):
+                cfg = ev.get("config") or {}
+                port = cfg.get("port") or ev.get("port") or extract_port_device(self.serial_port)
+                baud = cfg.get("baudrate") or ev.get("baudrate") or self.serial_baud
                 ws.status = "running"
                 ws.started_at = time.monotonic()
                 ws.elapsed_offset = 0.0
-                ws.progress_detail = f"已连接 {ev.get('port', '')} @ {ev.get('baudrate', '')}"
+                ws.progress_detail = f"已连接 {port} @ {baud}"
                 self._append_line(mode, "system", ws.progress_detail)
-            elif kind == "serial_close":
+            elif kind in ("serial_closed", "serial_close"):
                 if ws.started_at > 0:
                     ws.elapsed_offset += time.monotonic() - ws.started_at
                     ws.started_at = 0.0
-                ws.status = "idle"
-                ws.progress_detail = "串口已关闭"
-                self._append_line(mode, "system", ws.progress_detail)
+                unexpected = bool(ev.get("unexpected", False))
+                if unexpected and self.scheduler.is_running:
+                    self.scheduler.stop()
+                ws.status = "error" if unexpected else "idle"
+                ws.progress_detail = "串口连接异常断开" if unexpected else "串口已关闭"
+                if not unexpected:
+                    self._append_line(mode, "system", ws.progress_detail)
+            elif kind == "serial_garbled_hint":
+                self._append_line(mode, "system", str(ev.get("message", "")))
             elif kind == "serial_error":
                 ws.status = "error"
                 self._append_line(mode, "stderr", str(ev.get("message", "串口错误")), force_anomaly="SERIAL_ERR")
+            elif kind == "schedule_done":
+                self._sched_source = ""
+                self._append_line(mode, "system", f"定时发送任务已完成，共发送 {ev.get('total_sent', 0)} 次")
+            elif kind == "schedule_stopped":
+                self._sched_source = ""
+                self._append_line(mode, "system", f"定时发送已停止（累计发送 {ev.get('total_sent', 0)} 次）")
 
     def _scheduled_send_cb(self, payload: bytes, label: str) -> bool:
         return self.serial_runner.send_bytes(payload, display_label=label)
@@ -391,11 +490,31 @@ class StressTermWebBridge:
                 result.append(f"{dev} - {desc}" if desc and desc != dev else dev)
         return result
 
+    def _serialize_scheduler(self) -> dict[str, Any]:
+        return {
+            "running": bool(self.scheduler.is_running),
+            "source": self._sched_source if self.scheduler.is_running else "",
+            "mode": self._sched_mode,
+            "seq_rounds": self._sched_seq_rounds,
+            "total_sent": int(self.scheduler.total_sent),
+            "rx_bytes": int(self.serial_runner.rx_bytes),
+            "tx_bytes": int(self.serial_runner.tx_bytes),
+            "tasks": [
+                {
+                    **t.to_dict(),
+                    "sent_count": int(t.sent_count),
+                    "last_sent_at": str(t.last_sent_at),
+                }
+                for t in self.scheduled_commands
+            ],
+        }
+
     def get_init_state(self) -> dict[str, Any]:
         with self._lock:
             ports = self._format_ports()
             return {
                 "version": __version__,
+                "brand_icon": self._brand_icon_uri,
                 "theme": self.theme,
                 "active_mode": self.active_mode,
                 "command": self.command,
@@ -404,6 +523,10 @@ class StressTermWebBridge:
                 "max_log_size_mb": self.max_log_size_mb,
                 "serial_port": self.serial_port or (ports[0] if ports else ""),
                 "serial_baud": self.serial_baud,
+                "serial_encoding": self.serial_encoding,
+                "serial_ending": self.serial_ending,
+                "serial_dtr": self.serial_dtr,
+                "serial_rts": self.serial_rts,
                 "serial_ports": ports,
                 "baudrates": list(COMMON_BAUDRATES),
                 "script": self._snapshot_mode("script", full=True),
@@ -412,10 +535,15 @@ class StressTermWebBridge:
 
     def _snapshot_mode(self, mode: str, full: bool = False) -> dict[str, Any]:
         ws = self._workspaces[mode]
-        elapsed = ws.elapsed_offset + (time.monotonic() - ws.started_at if ws.started_at > 0 and ws.status == "running" else 0.0)
+        now_mono = time.monotonic()
+        elapsed = ws.elapsed_offset + (now_mono - ws.started_at if ws.started_at > 0 and ws.status == "running" else 0.0)
+        run_elapsed = ws.run_elapsed_offset + (
+            now_mono - ws.run_started_at if ws.run_started_at > 0 and ws.status == "running" else 0.0
+        )
+        eta_base = run_elapsed if mode == "script" and run_elapsed > 0 else elapsed
         eta_str = "--:--:--"
-        if ws.status == "running" and 1.0 <= ws.overall_pct < 99.9 and elapsed > 0.5:
-            rem = elapsed * (100.0 - ws.overall_pct) / ws.overall_pct
+        if ws.status == "running" and 1.0 <= ws.overall_pct < 99.9 and eta_base > 0.5:
+            rem = eta_base * (100.0 - ws.overall_pct) / ws.overall_pct
             eta_str = format_duration(rem).split(".")[0]
         if full:
             logs = [self._serialize_entry(e) for e in ws.log_entries]
@@ -428,7 +556,7 @@ class StressTermWebBridge:
             ws.pending_logs.clear()
             ws.pending_anomalies.clear()
 
-        return {
+        snap = {
             "status": ws.status,
             "elapsed": format_duration(elapsed),
             "pct": round(ws.overall_pct, 1),
@@ -443,6 +571,9 @@ class StressTermWebBridge:
             "watches": [self._serialize_watch(w) for w in ws.watch_rules],
             "anomaly_rules": [r.to_dict() for r in ws.anomaly_detector.rules],
         }
+        if mode == "serial":
+            snap["scheduler"] = self._serialize_scheduler()
+        return snap
 
     def poll(self) -> dict[str, Any]:
         with self._lock:
@@ -463,6 +594,13 @@ class StressTermWebBridge:
             self._save_config()
         return {"ok": True, "active_mode": self.active_mode}
 
+    def open_github_repo(self) -> dict[str, Any]:
+        try:
+            webbrowser.open(GITHUB_REPO_URL)
+            return {"ok": True, "url": GITHUB_REPO_URL}
+        except Exception as exc:
+            return {"ok": False, "url": GITHUB_REPO_URL, "error": str(exc)}
+
     def start_script(self, command: str, cwd: str, repeat: int) -> dict[str, Any]:
         with self._lock:
             self.command = command.strip()
@@ -473,14 +611,25 @@ class StressTermWebBridge:
             if ws.status == "paused":
                 if self.runner.resume():
                     ws.status = "running"
-                    ws.started_at = time.monotonic()
-                    ws.progress_detail = f"第 {ws.run_idx} / {ws.repeat_total} 轮恢复运行"
+                    now_mono = time.monotonic()
+                    ws.started_at = now_mono
+                    ws.run_started_at = now_mono
+                    ws.progress_detail = (
+                        f"单次进度 {ws.step_current} / {ws.step_total}"
+                        if (ws.step_current is not None and ws.step_total is not None)
+                        else "已恢复运行"
+                    )
                     self._append_line("script", "system", "已恢复暂停中的压测进程")
                     return {"ok": True}
+            now_mono = time.monotonic()
             ws.elapsed_offset = 0.0
-            ws.started_at = time.monotonic()
+            ws.started_at = now_mono
+            ws.run_elapsed_offset = 0.0
+            ws.run_started_at = now_mono
             ws.current_run_pct = 0.0
             ws.overall_pct = 0.0
+            ws.step_current = None
+            ws.step_total = None
             ws.status = "running"
             self.runner.start(self.command, repeat_count=self.repeat, cwd=self.cwd)
             return {"ok": True}
@@ -490,9 +639,13 @@ class StressTermWebBridge:
             ws = self._workspaces["script"]
             if ws.status == "running":
                 self.runner.pause(detach=False)
+                now_mono = time.monotonic()
                 if ws.started_at > 0:
-                    ws.elapsed_offset += time.monotonic() - ws.started_at
+                    ws.elapsed_offset += now_mono - ws.started_at
                     ws.started_at = 0.0
+                if ws.run_started_at > 0:
+                    ws.run_elapsed_offset += now_mono - ws.run_started_at
+                    ws.run_started_at = 0.0
                 ws.status = "paused"
                 ws.progress_detail = "已挂起暂停（可随时继续）"
                 self._append_line("script", "system", "进程树已挂起暂停")
@@ -502,9 +655,13 @@ class StressTermWebBridge:
         with self._lock:
             ws = self._workspaces["script"]
             self.runner.stop()
+            now_mono = time.monotonic()
             if ws.started_at > 0:
-                ws.elapsed_offset += time.monotonic() - ws.started_at
+                ws.elapsed_offset += now_mono - ws.started_at
                 ws.started_at = 0.0
+            if ws.run_started_at > 0:
+                ws.run_elapsed_offset += now_mono - ws.run_started_at
+                ws.run_started_at = 0.0
             ws.status = "idle"
             ws.progress_detail = "已停止"
             return {"ok": True}
@@ -518,7 +675,15 @@ class StressTermWebBridge:
     def refresh_ports(self) -> list[str]:
         return self._format_ports()
 
-    def toggle_serial(self, port: str, baud: int, hex_display: bool) -> dict[str, Any]:
+    def toggle_serial(
+        self,
+        port: str,
+        baud: int,
+        hex_display: bool,
+        encoding: Optional[str] = None,
+        dtr: Optional[bool] = None,
+        rts: Optional[bool] = None,
+    ) -> dict[str, Any]:
         with self._lock:
             if self.serial_runner.is_connected:
                 self.scheduler.stop()
@@ -531,6 +696,14 @@ class StressTermWebBridge:
             self.serial_port = port
             self.serial_baud = int(baud or 115200)
             self.serial_hex_display = bool(hex_display)
+            if encoding is not None:
+                enc = str(encoding).lower()
+                if enc in ("utf-8", "gbk", "ascii", "latin-1"):
+                    self.serial_encoding = enc
+            if dtr is not None:
+                self.serial_dtr = bool(dtr)
+            if rts is not None:
+                self.serial_rts = bool(rts)
             self._save_config()
             cfg = SerialConfig(
                 port=dev,
@@ -538,6 +711,9 @@ class StressTermWebBridge:
                 bytesize=self.serial_bytesize,
                 parity=self.serial_parity,
                 stopbits=self.serial_stopbits,
+                encoding=self.serial_encoding,
+                dtr=self.serial_dtr,
+                rts=self.serial_rts,
             )
             try:
                 self.serial_runner.open(cfg, hex_display=self.serial_hex_display, show_tx=True)
@@ -546,14 +722,189 @@ class StressTermWebBridge:
                 self._append_line("serial", "stderr", f"打开串口失败: {exc}", force_anomaly="SERIAL_ERR")
                 return {"ok": False, "connected": False, "error": str(exc)}
 
-    def send_serial(self, text: str, is_hex: bool = False, ending: str = "CRLF") -> dict[str, Any]:
+    def send_serial(self, text: str, is_hex: bool = False, ending: str = "\\r\\n") -> dict[str, Any]:
+        if not self.serial_runner.is_connected:
+            self._append_line("serial", "stderr", "串口未打开，无法发送数据", force_anomaly="TX_ERR")
+            return {"ok": False, "error": "串口未打开"}
         try:
-            payload = encode_serial_payload(text, is_hex=is_hex, line_ending=ending)
-            ok = self.serial_runner.send_bytes(payload, display_label=text)
+            self.serial_ending = str(ending)
+            payload = encode_serial_payload(text, is_hex=is_hex, line_ending=ending, encoding=self.serial_encoding)
+            label = text if text else f"[{ending}]"
+            ok = self.serial_runner.send_bytes(payload, display_label=label)
+            if not ok:
+                self._append_line("serial", "stderr", "串口发送失败", force_anomaly="TX_ERR")
             return {"ok": ok}
         except Exception as exc:
             self._append_line("serial", "stderr", f"发送失败: {exc}", force_anomaly="TX_ERR")
             return {"ok": False, "error": str(exc)}
+
+    def set_serial_hex(self, enabled: bool) -> dict[str, Any]:
+        with self._lock:
+            self.serial_hex_display = bool(enabled)
+            self.serial_runner.hex_display = self.serial_hex_display
+            return {"ok": True, "hex_display": self.serial_hex_display}
+
+    def set_serial_encoding(self, encoding: str) -> dict[str, Any]:
+        with self._lock:
+            enc = str(encoding or "utf-8").lower()
+            if enc in ("utf-8", "gbk", "ascii", "latin-1"):
+                self.serial_encoding = enc
+                self.serial_runner.config.encoding = enc
+                self._save_config()
+            return {"ok": True, "encoding": self.serial_encoding}
+
+    def set_serial_dtr(self, enabled: bool) -> dict[str, Any]:
+        with self._lock:
+            self.serial_dtr = bool(enabled)
+            self.serial_runner.set_dtr(self.serial_dtr)
+            self._save_config()
+            return {"ok": True, "dtr": self.serial_dtr}
+
+    def set_serial_rts(self, enabled: bool) -> dict[str, Any]:
+        with self._lock:
+            self.serial_rts = bool(enabled)
+            self.serial_runner.set_rts(self.serial_rts)
+            self._save_config()
+            return {"ok": True, "rts": self.serial_rts}
+
+    # ---------------- SERIAL COMMAND SCHEDULER API ---------------- #
+
+    def toggle_single_schedule(
+        self,
+        command: str,
+        is_hex: bool = False,
+        ending: str = "\\r\\n",
+        interval_ms: int = 1000,
+        repeat_limit: int = 0,
+    ) -> dict[str, Any]:
+        with self._lock:
+            if self.scheduler.is_running and self._sched_source == "single":
+                self.scheduler.stop()
+                self._sched_source = ""
+                return {"ok": True, "running": False, "scheduler": self._serialize_scheduler()}
+            if not self.serial_runner.is_connected:
+                self._append_line("serial", "stderr", "请先打开串口再启动定时发送", force_anomaly="TX_ERR")
+                return {"ok": False, "error": "请先打开串口", "scheduler": self._serialize_scheduler()}
+            try:
+                interval = max(10, int(interval_ms or 1000))
+                limit = max(0, int(repeat_limit or 0))
+                encode_serial_payload(command, is_hex=bool(is_hex), line_ending=ending, encoding=self.serial_encoding)
+                self._sched_source = "single"
+                self.scheduler.start_single(
+                    command=command,
+                    is_hex=bool(is_hex),
+                    line_ending=ending,
+                    interval_ms=interval,
+                    repeat_limit=limit,
+                    send_immediately=True,
+                )
+                desc = "无限循环" if limit == 0 else f"共 {limit} 次"
+                self._append_line("serial", "system", f"已启动快捷定时发送: 每 {interval} ms 发送一次（{desc}）")
+                return {"ok": True, "running": True, "scheduler": self._serialize_scheduler()}
+            except Exception as exc:
+                self._sched_source = ""
+                self._append_line("serial", "stderr", f"定时参数有误: {exc}", force_anomaly="TX_ERR")
+                return {"ok": False, "error": str(exc), "scheduler": self._serialize_scheduler()}
+
+    def add_scheduled_command(
+        self,
+        name: str,
+        command: str,
+        is_hex: bool = False,
+        ending: str = "\\r\\n",
+        interval_ms: int = 1000,
+        repeat_limit: int = 0,
+    ) -> dict[str, Any]:
+        with self._lock:
+            try:
+                interval = max(10, int(interval_ms or 1000))
+                limit = max(0, int(repeat_limit or 0))
+                encode_serial_payload(command, is_hex=bool(is_hex), line_ending=ending, encoding=self.serial_encoding)
+                item = ScheduledCommand(
+                    name=(name or "").strip() or (command.strip()[:20] or f"指令{len(self.scheduled_commands) + 1}"),
+                    command=command,
+                    is_hex=bool(is_hex),
+                    line_ending=ending,
+                    interval_ms=interval,
+                    repeat_limit=limit,
+                    enabled=True,
+                )
+                self.scheduled_commands.append(item)
+                self._save_config()
+                return {"ok": True, "scheduler": self._serialize_scheduler()}
+            except Exception as exc:
+                return {"ok": False, "error": str(exc), "scheduler": self._serialize_scheduler()}
+
+    def toggle_scheduled_command_enabled(self, idx: int, enabled: bool) -> dict[str, Any]:
+        with self._lock:
+            if 0 <= idx < len(self.scheduled_commands):
+                self.scheduled_commands[idx].enabled = bool(enabled)
+                self._save_config()
+            return {"ok": True, "scheduler": self._serialize_scheduler()}
+
+    def delete_scheduled_command(self, idx: int) -> dict[str, Any]:
+        with self._lock:
+            if 0 <= idx < len(self.scheduled_commands):
+                self.scheduled_commands.pop(idx)
+                self._save_config()
+            return {"ok": True, "scheduler": self._serialize_scheduler()}
+
+    def clear_scheduled_commands(self) -> dict[str, Any]:
+        with self._lock:
+            if self.scheduler.is_running and self._sched_source == "multi":
+                self.scheduler.stop()
+                self._sched_source = ""
+            self.scheduled_commands.clear()
+            self._save_config()
+            return {"ok": True, "scheduler": self._serialize_scheduler()}
+
+    def send_scheduled_command_once(self, idx: int) -> dict[str, Any]:
+        with self._lock:
+            if not (0 <= idx < len(self.scheduled_commands)):
+                return {"ok": False, "error": "指令索引无效"}
+            item = self.scheduled_commands[idx]
+        return self.send_serial(item.command, is_hex=item.is_hex, ending=item.line_ending)
+
+    def toggle_multi_schedule(self, mode: str = "independent", seq_rounds: int = 0) -> dict[str, Any]:
+        with self._lock:
+            if self.scheduler.is_running and self._sched_source == "multi":
+                self.scheduler.stop()
+                self._sched_source = ""
+                return {"ok": True, "running": False, "scheduler": self._serialize_scheduler()}
+            if not self.serial_runner.is_connected:
+                self._append_line("serial", "stderr", "请先打开串口再启动多指令定时", force_anomaly="TX_ERR")
+                return {"ok": False, "error": "请先打开串口", "scheduler": self._serialize_scheduler()}
+            sched_mode = mode if mode in ("independent", "sequential") else "independent"
+            rounds = max(0, int(seq_rounds or 0))
+            self._sched_mode = sched_mode
+            self._sched_seq_rounds = rounds
+            self._save_config()
+            enabled_items = [t for t in self.scheduled_commands if t.enabled]
+            if not enabled_items:
+                self._append_line("serial", "stderr", "没有已启用的多指令定时任务", force_anomaly="TX_ERR")
+                return {"ok": False, "error": "没有已启用的定时指令", "scheduler": self._serialize_scheduler()}
+            try:
+                self._sched_source = "multi"
+                self.scheduler.start_tasks(
+                    tasks=self.scheduled_commands,
+                    mode=sched_mode,
+                    seq_rounds=rounds,
+                    send_immediately=True,
+                    source="multi",
+                )
+                mode_desc = "独立周期" if sched_mode == "independent" else f"顺序轮询({'无限' if rounds == 0 else f'{rounds}轮'})"
+                self._append_line("serial", "system", f"已启动多指令定时（{mode_desc}，启用 {len(enabled_items)} 条）")
+                return {"ok": True, "running": True, "scheduler": self._serialize_scheduler()}
+            except Exception as exc:
+                self._sched_source = ""
+                self._append_line("serial", "stderr", f"启动多指令定时失败: {exc}", force_anomaly="TX_ERR")
+                return {"ok": False, "error": str(exc), "scheduler": self._serialize_scheduler()}
+
+    def stop_schedule(self) -> dict[str, Any]:
+        with self._lock:
+            self.scheduler.stop()
+            self._sched_source = ""
+            return {"ok": True, "running": False, "scheduler": self._serialize_scheduler()}
 
     def clear_logs(self, mode: str) -> dict[str, Any]:
         with self._lock:

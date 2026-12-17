@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>StressTerm</title>
-<link rel="icon" type="image/png" href="../../assets/stressterm.png" />
+<link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e293b'/%3E%3Cstop offset='100%25' stop-color='%230b0f17'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M17 22l12 10-12 10' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='33' y1='42' x2='48' y2='42' stroke='%23e2e8f0' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
 <style>
   :root, :root[data-theme="apple"] {
     --ground: #eceff4;
@@ -468,11 +468,17 @@
 
   .console-dock {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 14px;
     background: var(--term-bar);
     border-top: 1px solid var(--term-border);
+  }
+  .dock-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
   .dock-prompt {
     color: var(--term-accent);
@@ -480,6 +486,120 @@
     font-weight: 700;
     letter-spacing: 0.03em;
     flex-shrink: 0;
+  }
+  .dock-sched-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--term-muted);
+  }
+  .dock-sched-bar .term-input {
+    padding: 4px 7px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  .dock-sched-meta {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--term-muted);
+    white-space: nowrap;
+  }
+  .sched-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(8, 12, 20, 0.92);
+    border-top: 1px solid var(--term-border);
+    max-height: 220px;
+    color: var(--term-fg);
+  }
+  .sched-drawer-hdr {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .sched-drawer-title {
+    font-weight: 700;
+    color: var(--term-fg);
+    margin-right: 4px;
+  }
+  .sched-add-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sched-add-row .term-input, .sched-drawer-hdr .term-select {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+  .term-select {
+    background: var(--term-input);
+    border: 1px solid var(--term-border);
+    color: var(--term-fg);
+    border-radius: 7px;
+    padding: 4px 7px;
+    font-size: 11.5px;
+    outline: none;
+  }
+  .sched-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 36px;
+    max-height: 110px;
+  }
+  .sched-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 11.5px;
+  }
+  .sched-item-name {
+    font-weight: 600;
+    color: var(--term-fg);
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sched-item-cmd {
+    flex: 1;
+    min-width: 0;
+    color: var(--term-accent);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sched-item-tag {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--term-muted);
+    white-space: nowrap;
+  }
+  .sched-empty {
+    font-size: 11.5px;
+    color: var(--term-muted);
+    text-align: center;
+    padding: 10px 0;
+  }
+  .term-btn.warn {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
   }
 
   /* Right Telemetry Stack */
@@ -765,9 +885,9 @@
     <div class="topbar">
       <div class="brand-group">
         <div class="brand">
-          <img class="brand-icon" src="../../assets/stressterm.png" alt="StressTerm" />
+          <img id="brandIcon" class="brand-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e293b'/%3E%3Cstop offset='100%25' stop-color='%230b0f17'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M17 22l12 10-12 10' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='33' y1='42' x2='48' y2='42' stroke='%23e2e8f0' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" alt="StressTerm" />
           <span class="brand-name">StressTerm</span>
-          <span class="brand-ver" id="verText">v2.0.0</span>
+          <span class="brand-ver" id="verText">v2.0.1</span>
         </div>
         <div class="segmented" id="modeSeg">
           <button data-mode="script" class="active">脚本压测</button>
@@ -776,6 +896,10 @@
       </div>
 
       <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" id="btnGithub" title="访问 GitHub 仓库 (sekior11/StressTerm)" aria-label="GitHub 仓库" style="gap:5px;">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:15px;height:15px;"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          GitHub
+        </button>
         <div class="segmented sm" id="themeSeg">
           <button data-theme="apple" class="active">Apple</button>
           <button data-theme="claude">Claude</button>
@@ -811,14 +935,34 @@
     </div>
 
     <!-- Mode B: Serial Controls -->
-    <div id="serialControls" class="ctrl-row hidden">
+    <div id="serialControls" class="ctrl-row hidden" style="flex-wrap:wrap;">
       <span class="field-label">串口</span>
-      <select id="portSelect" class="select grow mono"></select>
+      <select id="portSelect" class="select grow mono" style="min-width:190px;"></select>
       <button class="btn btn-tonal btn-sm" id="btnRefreshPorts">刷新</button>
-      <span style="font-size:12px;color:var(--text-3);margin-left:4px;">波特率</span>
-      <select id="baudSelect" class="select mono" style="width:110px;"></select>
-      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);cursor:pointer;margin:0 4px;">
+      <span style="font-size:12px;color:var(--text-3);margin-left:2px;">波特率</span>
+      <select id="baudSelect" class="select mono" style="width:104px;"></select>
+      <span style="font-size:12px;color:var(--text-3);">编码</span>
+      <select id="serialEncSelect" class="select mono" style="width:86px;" title="串口文本解码与发送编码">
+        <option value="utf-8" selected>UTF-8</option>
+        <option value="gbk">GBK</option>
+        <option value="ascii">ASCII</option>
+        <option value="latin-1">Latin-1</option>
+      </select>
+      <span style="font-size:12px;color:var(--text-3);">结束符</span>
+      <select id="serialEndingSelect" class="select mono" style="width:74px;" title="串口发送行尾结束符">
+        <option value="\r\n" selected>\r\n</option>
+        <option value="\n">\n</option>
+        <option value="\r">\r</option>
+        <option value="无">无</option>
+      </select>
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2);cursor:pointer;margin:0 2px;">
         <input type="checkbox" id="serialHexCheck" /> HEX
+      </label>
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2);cursor:pointer;margin:0 2px;" title="DTR 硬件信号线">
+        <input type="checkbox" id="serialDtrCheck" checked /> DTR
+      </label>
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2);cursor:pointer;margin:0 2px;" title="RTS 硬件信号线">
+        <input type="checkbox" id="serialRtsCheck" checked /> RTS
       </label>
       <button class="btn btn-primary" id="btnSerialToggle">打开串口</button>
     </div>
@@ -851,10 +995,59 @@
 
       <div class="console-body mono" id="consoleBody"></div>
 
+      <!-- Multi-Command Scheduler Drawer (Serial Mode Only) -->
+      <div class="sched-drawer hidden" id="schedDrawer">
+        <div class="sched-drawer-hdr">
+          <span class="sched-drawer-title">多指令定时队列</span>
+          <select id="schedModeSelect" class="term-select" title="调度模式">
+            <option value="independent">独立周期</option>
+            <option value="sequential">顺序轮询</option>
+          </select>
+          <span style="color:var(--term-muted);font-size:11px;">轮次(0无限)</span>
+          <input id="schedRoundsInput" class="term-input mono" style="width:54px;text-align:center;" type="number" min="0" value="0" />
+          <button class="term-btn on" id="btnMultiSchedToggle">启动多指令定时</button>
+          <button class="term-btn" id="btnSchedClear">清空队列</button>
+          <button class="term-btn" id="btnSchedClose" style="margin-left:auto;">收起 ▾</button>
+        </div>
+        <div class="sched-add-row">
+          <input id="schedAddName" class="term-input" style="width:92px;" placeholder="名称(可选)" />
+          <input id="schedAddCmd" class="term-input mono" style="flex:1;min-width:120px;" placeholder="指令内容 (如 AT / reboot / BE 60 ...)" />
+          <select id="schedAddEnding" class="term-select mono" style="width:68px;">
+            <option value="\r\n" selected>\r\n</option>
+            <option value="\n">\n</option>
+            <option value="\r">\r</option>
+            <option value="无">无</option>
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--term-muted);cursor:pointer;">
+            <input type="checkbox" id="schedAddHex" /> HEX
+          </label>
+          <input id="schedAddInterval" class="term-input mono" style="width:68px;text-align:center;" type="number" min="10" value="1000" title="发送间隔(ms)" />
+          <span style="font-size:11px;color:var(--term-muted);">ms</span>
+          <input id="schedAddLimit" class="term-input mono" style="width:52px;text-align:center;" type="number" min="0" value="0" title="发送次数上限(0=无限)" />
+          <span style="font-size:11px;color:var(--term-muted);">次</span>
+          <button class="term-btn on" id="btnSchedAdd">+ 添加</button>
+        </div>
+        <div class="sched-list" id="schedList">
+          <div class="sched-empty">暂无多指令任务 · 可添加心跳、查询、重启压测等指令按周期或顺序自动发送</div>
+        </div>
+      </div>
+
       <div class="console-dock">
-        <span class="dock-prompt mono" id="dockPrompt">STDIN ›</span>
-        <input id="dockInput" class="term-input mono" style="flex:1;" placeholder="向运行中的脚本发送标准输入（回车发送）..." />
-        <button class="btn btn-tonal btn-sm" id="btnDockSend" style="background:rgba(255,255,255,0.10);color:#e6edf3;">发送</button>
+        <div class="dock-row">
+          <span class="dock-prompt mono" id="dockPrompt">STDIN ›</span>
+          <input id="dockInput" class="term-input mono" style="flex:1;" placeholder="向运行中的脚本发送标准输入（回车发送）..." />
+          <button class="btn btn-tonal btn-sm" id="btnDockSend" style="background:rgba(255,255,255,0.10);color:#e6edf3;">发送</button>
+        </div>
+        <div class="dock-sched-bar hidden" id="serialSchedBar">
+          <span>定时发送</span>
+          <input id="singleIntervalInput" class="term-input mono" style="width:68px;text-align:center;" type="number" min="10" value="1000" title="快捷定时发送间隔(ms)" />
+          <span>ms</span>
+          <span>次数</span>
+          <input id="singleLimitInput" class="term-input mono" style="width:52px;text-align:center;" type="number" min="0" value="0" title="0表示无限循环" />
+          <button class="term-btn" id="btnSingleSchedToggle">⏱ 定时发送</button>
+          <button class="term-btn" id="btnSchedDrawerToggle">▴ 多指令定时 (0/0)</button>
+          <span class="dock-sched-meta mono" id="serialStatsMeta">RX: 0 B · TX: 0 B · 定时: 待机</span>
+        </div>
       </div>
     </section>
 
@@ -945,6 +1138,9 @@ const state = {
   quick: "all",
   useRegex: false,
   autoScroll: true,
+  schedDrawerOpen: false,
+  scheduler: { running: false, source: "", mode: "independent", seq_rounds: 0, total_sent: 0, rx_bytes: 0, tx_bytes: 0, tasks: [] },
+  _lastSchedSig: "",
   modes: {
     script: { logs: [], anomalies: [], watches: [], status: "idle", elapsed: "00:00:00.0", pct: 0, detail: "等待启动脚本", eta: "--:--:--", used_bytes: 0, max_bytes: 1073741824 },
     serial: { logs: [], anomalies: [], watches: [], status: "idle", elapsed: "00:00:00.0", pct: 0, detail: "等待打开串口", eta: "--:--:--", used_bytes: 0, max_bytes: 1073741824 },
@@ -990,8 +1186,10 @@ function applyMode(m) {
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
   $("scriptControls").classList.toggle("hidden", m !== "script");
   $("serialControls").classList.toggle("hidden", m !== "serial");
+  $("serialSchedBar").classList.toggle("hidden", m !== "serial");
+  $("schedDrawer").classList.toggle("hidden", m !== "serial" || !state.schedDrawerOpen);
   $("dockPrompt").textContent = m === "script" ? "STDIN ›" : "TX ›";
-  $("dockInput").placeholder = m === "script" ? "向运行中的脚本发送标准输入（回车发送）..." : "输入串口发送内容（回车发送）...";
+  $("dockInput").placeholder = m === "script" ? "向运行中的脚本发送标准输入（回车发送）..." : "输入串口发送内容（回车发送，也可用于下方定时发送）...";
   renderAll();
 }
 
@@ -1165,11 +1363,86 @@ function renderRuntime() {
   $("btnSerialToggle").className = serOn ? "btn btn-danger" : "btn btn-primary";
 }
 
+function renderScheduler(forceList = false) {
+  const sc = state.scheduler || { running: false, source: "", mode: "independent", seq_rounds: 0, total_sent: 0, rx_bytes: 0, tx_bytes: 0, tasks: [] };
+  const tasks = sc.tasks || [];
+  const enabledCount = tasks.filter(t => t.enabled).length;
+
+  // Single schedule button
+  const singleRunning = sc.running && sc.source === "single";
+  const btnSingle = $("btnSingleSchedToggle");
+  btnSingle.textContent = singleRunning ? `⏹ 停止定时 (${sc.total_sent})` : "⏱ 定时发送";
+  btnSingle.className = singleRunning ? "term-btn warn" : "term-btn";
+
+  // Multi schedule buttons & drawer button
+  const multiRunning = sc.running && sc.source === "multi";
+  const btnMulti = $("btnMultiSchedToggle");
+  btnMulti.textContent = multiRunning ? `⏹ 停止多指令 (${sc.total_sent})` : "启动多指令定时";
+  btnMulti.className = multiRunning ? "term-btn warn" : "term-btn on";
+
+  const arrow = state.schedDrawerOpen ? "▾" : "▴";
+  $("btnSchedDrawerToggle").textContent = `${arrow} 多指令定时 (${enabledCount}/${tasks.length})`;
+  $("btnSchedDrawerToggle").className = state.schedDrawerOpen ? "term-btn on" : "term-btn";
+  $("schedDrawer").classList.toggle("hidden", state.mode !== "serial" || !state.schedDrawerOpen);
+
+  // Stats line
+  const schedLabel = sc.running ? `定时中 (${sc.total_sent} 次)` : "定时: 待机";
+  $("serialStatsMeta").textContent = `RX: ${fmtBytes(sc.rx_bytes || 0)} · TX: ${fmtBytes(sc.tx_bytes || 0)} · ${schedLabel}`;
+
+  // Task list DOM (only rebuild when changed)
+  const sig = JSON.stringify(tasks);
+  if (!forceList && sig === state._lastSchedSig) return;
+  state._lastSchedSig = sig;
+
+  const listEl = $("schedList");
+  if (!tasks.length) {
+    listEl.innerHTML = '<div class="sched-empty">暂无多指令任务 · 可添加心跳、查询、重启压测等指令按周期或顺序自动发送</div>';
+    return;
+  }
+  listEl.innerHTML = tasks.map((t, i) => `
+    <div class="sched-item">
+      <input type="checkbox" data-sched-toggle="${i}" ${t.enabled ? "checked" : ""} title="启用/禁用" />
+      <span class="sched-item-name" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</span>
+      <span class="sched-item-cmd mono" title="${escapeHtml(t.command)}">${t.is_hex ? "[HEX] " : ""}${escapeHtml(t.command)}</span>
+      <span class="sched-item-tag mono">${t.interval_ms}ms${t.repeat_limit > 0 ? ` · ${t.repeat_limit}次` : ""}</span>
+      <span class="sched-item-tag mono">已发 ${t.sent_count || 0}</span>
+      <button class="term-btn" data-sched-once="${i}" style="padding:2px 7px;font-size:11px;">发一次</button>
+      <button class="term-btn" data-sched-del="${i}" style="padding:2px 7px;font-size:11px;">×</button>
+    </div>
+  `).join("");
+  listEl.querySelectorAll("[data-sched-toggle]").forEach(el => {
+    el.addEventListener("change", async () => {
+      const a = api();
+      const idx = parseInt(el.dataset.schedToggle, 10);
+      if (a) {
+        const res = await a.toggle_scheduled_command_enabled(idx, el.checked);
+        if (res && res.scheduler) { state.scheduler = res.scheduler; renderScheduler(true); }
+      }
+    });
+  });
+  listEl.querySelectorAll("[data-sched-once]").forEach(el => {
+    el.addEventListener("click", async () => {
+      const a = api();
+      if (a) await a.send_scheduled_command_once(parseInt(el.dataset.schedOnce, 10));
+    });
+  });
+  listEl.querySelectorAll("[data-sched-del]").forEach(el => {
+    el.addEventListener("click", async () => {
+      const a = api();
+      if (a) {
+        const res = await a.delete_scheduled_command(parseInt(el.dataset.schedDel, 10));
+        if (res && res.scheduler) { state.scheduler = res.scheduler; renderScheduler(true); }
+      }
+    });
+  });
+}
+
 function renderAll() {
   renderLogsFull();
   renderAnomalies();
   renderWatches();
   renderRuntime();
+  renderScheduler();
 }
 
 // Event Wiring
@@ -1228,6 +1501,14 @@ $("btnExport").addEventListener("click", async () => {
   const a = api();
   if (a) await a.export_report(state.mode);
 });
+$("btnGithub").addEventListener("click", async () => {
+  const a = api();
+  if (a && a.open_github_repo) {
+    await a.open_github_repo();
+  } else {
+    window.open("https://github.com/sekior11/StressTerm", "_blank", "noopener");
+  }
+});
 
 $("btnClearLogs").addEventListener("click", async () => {
   const a = api();
@@ -1266,11 +1547,15 @@ $("btnResetWatches").addEventListener("click", async () => {
 
 async function doDockSend() {
   const txt = $("dockInput").value;
-  if (!txt) return;
   const a = api();
-  if (a) {
-    if (state.mode === "script") await a.send_stdin(txt);
-    else await a.send_serial(txt, $("serialHexCheck").checked, "CRLF");
+  if (state.mode === "script") {
+    if (!txt) return;
+    if (a) await a.send_stdin(txt);
+  } else {
+    const isHex = $("serialHexCheck").checked;
+    const ending = $("serialEndingSelect") ? $("serialEndingSelect").value : "\\r\\n";
+    if (!txt && (isHex || ending === "无" || ending === "")) return;
+    if (a) await a.send_serial(txt, isHex, ending);
   }
   $("dockInput").value = "";
 }
@@ -1279,21 +1564,124 @@ $("dockInput").addEventListener("keydown", e => { if (e.key === "Enter") doDockS
 
 $("btnRefreshPorts").addEventListener("click", async () => {
   const a = api();
-  if (a) populatePorts(await a.refresh_ports());
+  if (a) populatePorts(await a.refresh_ports(), $("portSelect").value);
+});
+$("serialHexCheck").addEventListener("change", async () => {
+  const a = api();
+  if (a && a.set_serial_hex) await a.set_serial_hex($("serialHexCheck").checked);
+});
+$("serialEncSelect").addEventListener("change", async () => {
+  const a = api();
+  if (a && a.set_serial_encoding) await a.set_serial_encoding($("serialEncSelect").value);
+});
+$("serialDtrCheck").addEventListener("change", async () => {
+  const a = api();
+  if (a && a.set_serial_dtr) await a.set_serial_dtr($("serialDtrCheck").checked);
+});
+$("serialRtsCheck").addEventListener("change", async () => {
+  const a = api();
+  if (a && a.set_serial_rts) await a.set_serial_rts($("serialRtsCheck").checked);
 });
 $("btnSerialToggle").addEventListener("click", async () => {
   const a = api();
-  if (a) await a.toggle_serial($("portSelect").value, parseInt($("baudSelect").value || "115200", 10), $("serialHexCheck").checked);
+  if (a) {
+    const res = await a.toggle_serial(
+      $("portSelect").value,
+      parseInt($("baudSelect").value || "115200", 10),
+      $("serialHexCheck").checked,
+      $("serialEncSelect").value,
+      $("serialDtrCheck").checked,
+      $("serialRtsCheck").checked
+    );
+    if (res && typeof res.connected === "boolean") {
+      state.modes.serial.status = res.connected ? "running" : (res.ok ? "idle" : "error");
+      renderRuntime();
+    }
+  }
+});
+
+// Serial Scheduler Events
+$("btnSingleSchedToggle").addEventListener("click", async () => {
+  const a = api();
+  if (!a) return;
+  const txt = $("dockInput").value;
+  const isHex = $("serialHexCheck").checked;
+  const ending = $("serialEndingSelect").value;
+  const intervalMs = parseInt($("singleIntervalInput").value || "1000", 10);
+  const limit = parseInt($("singleLimitInput").value || "0", 10);
+  const res = await a.toggle_single_schedule(txt, isHex, ending, intervalMs, limit);
+  if (res && res.scheduler) {
+    state.scheduler = res.scheduler;
+    renderScheduler(true);
+  }
+});
+$("btnSchedDrawerToggle").addEventListener("click", () => {
+  state.schedDrawerOpen = !state.schedDrawerOpen;
+  renderScheduler();
+});
+$("btnSchedClose").addEventListener("click", () => {
+  state.schedDrawerOpen = false;
+  renderScheduler();
+});
+$("btnSchedAdd").addEventListener("click", async () => {
+  const a = api();
+  if (!a) return;
+  const name = $("schedAddName").value.trim();
+  const cmd = $("schedAddCmd").value;
+  const isHex = $("schedAddHex").checked;
+  const ending = $("schedAddEnding").value;
+  const intervalMs = parseInt($("schedAddInterval").value || "1000", 10);
+  const limit = parseInt($("schedAddLimit").value || "0", 10);
+  const res = await a.add_scheduled_command(name, cmd, isHex, ending, intervalMs, limit);
+  if (res && res.ok) {
+    $("schedAddName").value = "";
+    $("schedAddCmd").value = "";
+    if (res.scheduler) { state.scheduler = res.scheduler; renderScheduler(true); }
+  }
+});
+$("btnMultiSchedToggle").addEventListener("click", async () => {
+  const a = api();
+  if (!a) return;
+  const mode = $("schedModeSelect").value;
+  const rounds = parseInt($("schedRoundsInput").value || "0", 10);
+  const res = await a.toggle_multi_schedule(mode, rounds);
+  if (res && res.scheduler) {
+    state.scheduler = res.scheduler;
+    renderScheduler(true);
+  }
+});
+$("btnSchedClear").addEventListener("click", async () => {
+  const a = api();
+  if (!a) return;
+  const res = await a.clear_scheduled_commands();
+  if (res && res.scheduler) {
+    state.scheduler = res.scheduler;
+    renderScheduler(true);
+  }
 });
 
 window.addEventListener("keydown", e => {
   if (e.key === "F5") { e.preventDefault(); if (state.mode === "script" && !$("btnRun").disabled) $("btnRun").click(); }
 });
 
+function extractPortCode(label) {
+  const m = String(label || "").match(/\b(COM\d+)\b/i);
+  return m ? m[1].toUpperCase() : String(label || "").trim().toUpperCase();
+}
+
 function populatePorts(ports, selected) {
   const sel = $("portSelect");
-  sel.innerHTML = (ports && ports.length ? ports : ["未检测到可用串口"]).map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
-  if (selected) sel.value = selected;
+  const list = (ports && ports.length) ? ports : ["未检测到可用串口"];
+  sel.innerHTML = list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+  if (selected) {
+    if (list.includes(selected)) {
+      sel.value = selected;
+    } else {
+      const targetCode = extractPortCode(selected);
+      const matched = list.find(p => extractPortCode(p) === targetCode);
+      if (matched) sel.value = matched;
+    }
+  }
 }
 
 function loadDemoPreview() {
@@ -1334,16 +1722,34 @@ async function bootPyWebView() {
   const a = api();
   if (!a) return loadDemoPreview();
   const init = await a.get_init_state();
+  if (init.brand_icon) {
+    $("brandIcon").src = init.brand_icon;
+    $("faviconLink").type = "image/png";
+    $("faviconLink").href = init.brand_icon;
+  }
   $("verText").textContent = `v${init.version}`;
   $("cmdInput").value = init.command;
   $("cwdInput").value = init.cwd;
   $("repeatInput").value = init.repeat;
   populatePorts(init.serial_ports, init.serial_port);
-  $("baudSelect").innerHTML = init.baudrates.map(b => `<option value="${b}" ${b===init.serial_baud?"selected":""}>${b}</option>`).join("");
+  const targetBaud = String(init.serial_baud || 115200);
+  const baudList = init.baudrates.map(b => String(b));
+  if (!baudList.includes(targetBaud)) baudList.push(targetBaud);
+  $("baudSelect").innerHTML = baudList.map(b => `<option value="${escapeHtml(b)}" ${b === targetBaud ? "selected" : ""}>${escapeHtml(b)}</option>`).join("");
+  $("baudSelect").value = targetBaud;
+  if (init.serial_encoding) $("serialEncSelect").value = init.serial_encoding;
+  if (init.serial_ending !== undefined && $("serialEndingSelect")) $("serialEndingSelect").value = init.serial_ending;
+  if (typeof init.serial_dtr === "boolean") $("serialDtrCheck").checked = init.serial_dtr;
+  if (typeof init.serial_rts === "boolean") $("serialRtsCheck").checked = init.serial_rts;
   applyTheme(init.theme);
 
   for (const k of ["script", "serial"]) {
     Object.assign(state.modes[k], init[k]);
+  }
+  if (init.serial && init.serial.scheduler) {
+    state.scheduler = init.serial.scheduler;
+    $("schedModeSelect").value = state.scheduler.mode || "independent";
+    $("schedRoundsInput").value = String(state.scheduler.seq_rounds || 0);
   }
   applyMode(init.active_mode);
 
@@ -1356,6 +1762,9 @@ async function bootPyWebView() {
         const m = state.modes[k];
         m.status = d.status; m.elapsed = d.elapsed; m.pct = d.pct; m.detail = d.detail;
         m.eta = d.eta; m.used_bytes = d.used_bytes; m.max_bytes = d.max_bytes; m.watches = d.watches;
+        if (k === "serial" && d.scheduler) {
+          state.scheduler = d.scheduler;
+        }
         if (d.logs && d.logs.length) {
           m.logs.push(...d.logs);
           if (m.logs.length > 6000) m.logs.splice(0, m.logs.length - 6000);
@@ -1368,6 +1777,7 @@ async function bootPyWebView() {
       }
       renderWatches();
       renderRuntime();
+      if (state.mode === "serial") renderScheduler();
     } catch {}
   }, 90);
 }

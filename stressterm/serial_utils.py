@@ -34,6 +34,13 @@ LINE_ENDING_MAP = {
     "\\r\\n": b"\r\n",
     "\\n": b"\n",
     "\\r": b"\r",
+    "\r\n": b"\r\n",
+    "\n": b"\n",
+    "\r": b"\r",
+    "CRLF": b"\r\n",
+    "LF": b"\n",
+    "CR": b"\r",
+    "NONE": b"",
     "无": b"",
     "": b"",
 }
@@ -50,6 +57,7 @@ COMMON_BAUDRATES = [
     "1000000",
     "1500000",
     "2000000",
+    "3000000",
 ]
 
 
@@ -168,6 +176,45 @@ def format_hex_bytes(data: bytes) -> str:
     return " ".join(f"{b:02X}" for b in data)
 
 
+def decode_serial_rx_line(raw: bytes, encoding: str = "utf-8") -> tuple[str, bool]:
+    """Decode one RX line safely; fallback to GBK for Chinese logs or readable HEX for binary/garbled frames."""
+    data = raw.rstrip(b"\r")
+    if not data:
+        return ("", False)
+
+    enc = (encoding or "utf-8").lower()
+    # Count non-printable control bytes (excluding tab, CR, LF, and ANSI ESC 0x1B)
+    ctrl_count = sum(1 for b in data if (b < 0x20 and b not in (0x09, 0x0A, 0x0D, 0x1B)) or b == 0x7F)
+    ctrl_ratio = ctrl_count / len(data)
+
+    def _clean_text(s: str) -> str:
+        return "".join(ch for ch in s if ch >= " " or ch in ("\t", "\x1b"))
+
+    # If mostly control/NUL bytes (e.g., binary protocol frames or baudrate mismatch), render as HEX
+    if ctrl_ratio >= 0.25 and ctrl_count >= 1:
+        return (f"[HEX/{len(data)}B] {format_hex_bytes(data)}", True)
+
+    try:
+        decoded = data.decode(enc, errors="strict")
+        cleaned = _clean_text(decoded)
+        # Check for excessive non-ASCII garbage under latin-1 (which never raises UnicodeDecodeError)
+        if enc == "latin-1":
+            high_bytes = sum(1 for b in data if b >= 0x80)
+            if high_bytes / len(data) >= 0.4:
+                return (f"[HEX/{len(data)}B] {format_hex_bytes(data)}", True)
+        return (cleaned, False)
+    except UnicodeDecodeError:
+        # When configured as UTF-8, try strict GBK fallback for common Chinese firmware logs
+        if enc == "utf-8":
+            try:
+                gbk_text = data.decode("gbk", errors="strict")
+                if ctrl_count == 0 and all(ch.isprintable() or ch in ("\t", "\x1b") for ch in gbk_text):
+                    return (_clean_text(gbk_text), False)
+            except UnicodeDecodeError:
+                pass
+        return (f"[HEX/{len(data)}B] {format_hex_bytes(data)}", True)
+
+
 def encode_serial_payload(
     command: str,
     is_hex: bool = False,
@@ -181,7 +228,7 @@ def encode_serial_payload(
             raise ValueError("HEX 发送内容不能为空")
         return payload
 
-    if command == "" and line_ending in ("", "无"):
+    if command == "" and line_ending in ("", "无", "NONE"):
         raise ValueError("发送内容不能为空")
 
     suffix = LINE_ENDING_MAP.get(line_ending, b"")
@@ -893,6 +940,7 @@ class SerialRunner:
         self.config = SerialConfig()
         self.rx_bytes = 0
         self.tx_bytes = 0
+        self._garbled_warned = False
 
     def open(
         self,
@@ -912,6 +960,7 @@ class SerialRunner:
             self.display_paused = False
             self.rx_bytes = 0
             self.tx_bytes = 0
+            self._garbled_warned = False
             self._stop_event.clear()
             self.is_connected = True
 
@@ -980,6 +1029,18 @@ class SerialRunner:
         if not self.display_paused:
             self.on_event({"type": "line", "stream": "stdout", "text": text})
 
+    def _emit_rx_bytes(self, raw_line: bytes) -> None:
+        if self.display_paused:
+            return
+        text, is_garbled = decode_serial_rx_line(raw_line, self.config.encoding)
+        self._emit_rx_line(text)
+        if is_garbled and not self._garbled_warned:
+            self._garbled_warned = True
+            self.on_event({
+                "type": "serial_garbled_hint",
+                "message": "检测到非文本/二进制字节流（疑似波特率不匹配或设备处于二进制协议模式），已自动以 HEX 安全显示；请核对波特率（如 115200 / 921600 / 1500000 / 2000000）或切换编码/HEX 模式",
+            })
+
     def _read_loop(self) -> None:
         text_buf = bytearray()
         hex_buf = bytearray()
@@ -1019,9 +1080,8 @@ class SerialRunner:
                         if last_nl >= 0:
                             complete = bytes(text_buf[:last_nl])
                             del text_buf[: last_nl + 1]
-                            enc = self.config.encoding
                             for raw_line in complete.split(b"\n"):
-                                self._emit_rx_line(raw_line.decode(enc, errors="replace").rstrip("\r"))
+                                self._emit_rx_bytes(raw_line)
 
                     if len(chunk) < 512:
                         # Yield GIL briefly so high-frequency small UART packets coalesce smoothly
@@ -1039,11 +1099,11 @@ class SerialRunner:
                             text_buf.clear()
                             for p in parts:
                                 if p:
-                                    self._emit_rx_line(p.decode(self.config.encoding, errors="replace"))
+                                    self._emit_rx_bytes(p)
                         else:
-                            decoded = bytes(text_buf).decode(self.config.encoding, errors="replace")
+                            raw_part = bytes(text_buf)
                             text_buf.clear()
-                            self._emit_rx_line(decoded)
+                            self._emit_rx_bytes(raw_part)
                     time.sleep(0.01)
         except Exception as exc:
             if not self._stop_event.is_set():
@@ -1053,7 +1113,7 @@ class SerialRunner:
             if hex_buf:
                 self._emit_rx_line(f"RX << {format_hex_bytes(bytes(hex_buf))}")
             if text_buf:
-                self._emit_rx_line(bytes(text_buf).decode(self.config.encoding, errors="replace").rstrip("\r"))
+                self._emit_rx_bytes(bytes(text_buf))
 
             if unexpected:
                 with self._state_lock:

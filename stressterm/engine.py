@@ -39,9 +39,10 @@ EXPLICIT_PCT_RE = re.compile(
     re.IGNORECASE,
 )
 EXPLICIT_FRAC_RE = re.compile(
-    r"(?:progress|step|iter(?:ation)?|round|loop|task|进度|轮次)\s*[:=]?\s*(\d+)\s*/\s*(\d+)",
+    r"(?:progress|step|iter(?:ation)?|round|loop|task|count|run|test|case|进度|轮次|执行|次数|步骤)\s*[:=]?\s*(\d+)\s*/\s*(\d+)",
     re.IGNORECASE,
 )
+CN_FRAC_RE = re.compile(r"第\s*(\d+)\s*(?:次|步|项|轮)?\s*/\s*(?:共\s*)?(\d+)\s*(?:次|步|项|轮)?")
 BRACKET_FRAC_RE = re.compile(r"[\[\(|]\s*(\d+)\s*/\s*(\d+)\s*(?:[\]\)]|\b)")
 OF_FRAC_RE = re.compile(r"\b(\d+)\s+of\s+(\d+)\b", re.IGNORECASE)
 TQDM_PCT_RE = re.compile(r"(?<!\w)(\d{1,3}(?:\.\d+)?)\s*%\|")
@@ -66,6 +67,12 @@ def parse_progress(line: str) -> Optional[tuple[Optional[int], Optional[int], fl
         percentage is clamped to [0.0, 100.0].
     """
     m = EXPLICIT_FRAC_RE.search(line)
+    if m:
+        cur, total = int(m.group(1)), int(m.group(2))
+        if total > 0 and 0 <= cur <= total:
+            return cur, total, min(100.0, (cur / total) * 100.0)
+
+    m = CN_FRAC_RE.search(line)
     if m:
         cur, total = int(m.group(1)), int(m.group(2))
         if total > 0 and 0 <= cur <= total:
