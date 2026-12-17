@@ -997,20 +997,28 @@ class StressTermWebBridge:
         if not res:
             return {"ok": False}
         out_path = res if isinstance(res, str) else res[0]
-        with self._lock:
-            ws = self._workspaces[mode]
-            with open(out_path, "w", encoding="utf-8") as f:
-                f.write(f"=== StressTerm V{__version__} Report ({mode.upper()}) ===\n")
-                f.write(f"Anomalies: {len(ws.anomaly_entries)} | Total Logs: {len(ws.log_entries)}\n\n")
-                f.write("--- WATCH METRICS ---\n")
-                for w in ws.watch_rules:
-                    f.write(f"{w.name}: latest={w.latest_raw}, hits={w.hits}, min={w.min_val}, max={w.max_val}\n")
-                f.write("\n--- ANOMALIES ---\n")
-                for e in ws.anomaly_entries:
-                    f.write(f"[{e.timestamp}] #{e.line_no} [{e.anomaly_rule}] {e.text}\n")
-                f.write("\n--- FULL LOGS ---\n")
-                for chunk in ws.log_store.iter_text_chunks():
-                    f.write(chunk)
+        try:
+            with self._lock:
+                ws = self._workspaces[mode]
+                with open(out_path, "w", encoding="utf-8") as f:
+                    f.write(f"=== StressTerm V{__version__} Report ({mode.upper()}) ===\n")
+                    total_logs = max(ws.log_store.total_lines, len(ws.log_entries))
+                    f.write(f"Anomalies: {len(ws.anomaly_entries)} | Total Logs: {total_logs}\n\n")
+                    f.write("--- WATCH METRICS ---\n")
+                    for w in ws.watch_rules:
+                        f.write(f"{w.name}: latest={w.latest_raw}, hits={w.hits}, min={w.min_val}, max={w.max_val}\n")
+                    f.write("\n--- ANOMALIES ---\n")
+                    for e in ws.anomaly_entries:
+                        f.write(f"[{e.timestamp}] #{e.line_no} [{e.anomaly_rule}] {e.text}\n")
+                    f.write("\n--- FULL LOGS ---\n")
+                    if ws.log_store.total_bytes > 0:
+                        ws.log_store.write_to(f)
+                    else:
+                        for e in ws.log_entries:
+                            f.write(f"[{e.timestamp}] #{e.line_no} {e.text}\n")
+        except OSError as exc:
+            self._append_line(mode, "stderr", f"导出报告失败: {exc}")
+            return {"ok": False, "error": str(exc)}
         self._append_line(mode, "system", f"报告已导出: {out_path}")
         return {"ok": True, "path": out_path}
 
