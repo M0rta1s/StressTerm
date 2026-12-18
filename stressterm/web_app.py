@@ -7,6 +7,7 @@ DiskLogStore, FilterConfig) while powering a modern Apple/Claude-grade HTML/CSS 
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 import base64
 import json
@@ -79,8 +80,8 @@ class _WebModeState:
     filter_config: FilterConfig
     log_store: DiskLogStore
     watch_rules: list[WatchRule] = field(default_factory=list)
-    log_entries: list[LogEntry] = field(default_factory=list)
-    anomaly_entries: list[LogEntry] = field(default_factory=list)
+    log_entries: deque[LogEntry] = field(default_factory=lambda: deque(maxlen=6000))
+    anomaly_entries: deque[LogEntry] = field(default_factory=lambda: deque(maxlen=2000))
     next_line_no: int = 1
     current_run_pct: float = 0.0
     overall_pct: float = 0.0
@@ -94,8 +95,11 @@ class _WebModeState:
     repeat_total: int = 1
     step_current: Optional[int] = None
     step_total: Optional[int] = None
-    pending_logs: list[dict[str, Any]] = field(default_factory=list)
-    pending_anomalies: list[dict[str, Any]] = field(default_factory=list)
+    pending_logs: deque[dict[str, Any]] = field(default_factory=deque)
+    pending_anomalies: deque[dict[str, Any]] = field(default_factory=deque)
+    watch_rev: int = 0
+    last_pushed_watch_rev: int = -1
+    last_pushed_meta: tuple[Any, ...] = ()
     version_seq: int = 0
 
 
@@ -103,6 +107,9 @@ class StressTermWebBridge:
     """JS-callable API exposed via pywebview."""
 
     MAX_MEM_LINES = 6000
+    PUSH_INTERVAL_S = 0.010  # Up to ~90-100Hz push so 60Hz/120Hz rAF never misses a VSync frame
+    MAX_PUSH_BATCH = 400
+    MAX_PENDING_LOGS = 6000
 
     def __init__(
         self,
@@ -116,6 +123,10 @@ class StressTermWebBridge:
     ) -> None:
         self._lock = threading.RLock()
         self._window: Any = None
+        self._push_wakeup = threading.Event()
+        self._push_stop = threading.Event()
+        self._push_thread: Optional[threading.Thread] = None
+        self._last_pushed_sched_sig: tuple[Any, ...] = ()
         self.config_path = config_path
         self.session_dir = os.path.abspath(session_dir)
         os.makedirs(self.session_dir, exist_ok=True)
@@ -194,6 +205,75 @@ class StressTermWebBridge:
 
     def bind_window(self, window: Any) -> None:
         self._window = window
+
+    def _notify_dirty(self) -> None:
+        self._push_wakeup.set()
+
+    def start_push_stream(self) -> dict[str, Any]:
+        """Enable 60Hz event-driven push from Python to WebView2."""
+        with self._lock:
+            if self._window is None:
+                return {"ok": True, "push": False}
+            if self._push_thread is not None and self._push_thread.is_alive():
+                self._push_wakeup.set()
+                return {"ok": True, "push": True}
+            self._push_stop.clear()
+            self._push_thread = threading.Thread(
+                target=self._push_loop,
+                name="StressTermWebPush",
+                daemon=True,
+            )
+            self._push_thread.start()
+            self._push_wakeup.set()
+            return {"ok": True, "push": True}
+
+    def stop_push_stream(self) -> None:
+        self._push_stop.set()
+        self._push_wakeup.set()
+        th = self._push_thread
+        if th is not None and th.is_alive() and threading.current_thread() is not th:
+            th.join(timeout=0.5)
+        self._push_thread = None
+
+    def _push_loop(self) -> None:
+        last_push = 0.0
+        while not self._push_stop.is_set():
+            any_running = (
+                self._workspaces["script"].status == "running"
+                or self._workspaces["serial"].status == "running"
+            )
+            wait_s = 0.05 if any_running else 0.25
+            self._push_wakeup.wait(timeout=wait_s)
+            if self._push_stop.is_set():
+                break
+            self._push_wakeup.clear()
+
+            # Leading-edge immediate push + ~10ms pacing using time.sleep
+            # (Windows Event.wait rounds up to ~31ms, whereas time.sleep uses high-res waitable timers)
+            now = time.monotonic()
+            rem = self.PUSH_INTERVAL_S - (now - last_push)
+            if rem > 0.001:
+                time.sleep(rem)
+                if self._push_stop.is_set():
+                    break
+                self._push_wakeup.clear()
+
+            payload = self._build_push_delta()
+            if payload is None:
+                continue
+
+            win = self._window
+            if win is None or self._push_stop.is_set():
+                break
+
+            last_push = time.monotonic()
+            try:
+                encoded = json.dumps(payload, separators=(",", ":"))
+                win.run_js(f"window.__stresstermPush&&window.__stresstermPush({encoded})")
+            except Exception:
+                if self._push_stop.is_set():
+                    break
+                time.sleep(0.05)
 
     def _init_default_watches(self) -> None:
         self._workspaces["script"].watch_rules = [
@@ -342,6 +422,8 @@ class StressTermWebBridge:
                 for w in ws.watch_rules:
                     if w.enabled and w.process_line(clean, line_no):
                         matched_watches.append(w.name)
+                if matched_watches:
+                    ws.watch_rev += 1
 
                 prog = parse_progress(clean)
                 if prog is not None:
@@ -375,16 +457,17 @@ class StressTermWebBridge:
             )
             ws.log_store.append(f"[{entry.timestamp}] #{entry.line_no} {entry.text}")
             ws.log_entries.append(entry)
-            if len(ws.log_entries) > self.MAX_MEM_LINES:
-                del ws.log_entries[: len(ws.log_entries) - self.MAX_MEM_LINES]
 
             ser = self._serialize_entry(entry)
+            if len(ws.pending_logs) >= self.MAX_PENDING_LOGS:
+                ws.pending_logs.popleft()
             ws.pending_logs.append(ser)
             if is_anom:
                 ws.anomaly_entries.append(entry)
-                if len(ws.anomaly_entries) > 2000:
-                    del ws.anomaly_entries[: len(ws.anomaly_entries) - 2000]
+                if len(ws.pending_anomalies) >= 2000:
+                    ws.pending_anomalies.popleft()
                 ws.pending_anomalies.append(ser)
+        self._notify_dirty()
 
     def _on_engine_event(self, mode: str, ev: dict[str, Any]) -> None:
         kind = ev.get("type", "")
@@ -472,6 +555,7 @@ class StressTermWebBridge:
             elif kind == "schedule_stopped":
                 self._sched_source = ""
                 self._append_line(mode, "system", f"定时发送已停止（累计发送 {ev.get('total_sent', 0)} 次）")
+        self._notify_dirty()
 
     def _scheduled_send_cb(self, payload: bytes, label: str) -> bool:
         return self.serial_runner.send_bytes(payload, display_label=label)
@@ -550,6 +634,7 @@ class StressTermWebBridge:
             anoms = [self._serialize_entry(e) for e in ws.anomaly_entries]
             ws.pending_logs.clear()
             ws.pending_anomalies.clear()
+            ws.last_pushed_watch_rev = ws.watch_rev
         else:
             logs = list(ws.pending_logs)
             anoms = list(ws.pending_anomalies)
@@ -569,11 +654,106 @@ class StressTermWebBridge:
             "logs": logs,
             "anomalies": anoms,
             "watches": [self._serialize_watch(w) for w in ws.watch_rules],
-            "anomaly_rules": [r.to_dict() for r in ws.anomaly_detector.rules],
         }
+        if full:
+            snap["anomaly_rules"] = [r.to_dict() for r in ws.anomaly_detector.rules]
         if mode == "serial":
             snap["scheduler"] = self._serialize_scheduler()
         return snap
+
+    def _build_push_delta(self) -> Optional[dict[str, Any]]:
+        """Build a minimal incremental delta for 60Hz push; returns None if nothing changed."""
+        with self._lock:
+            now_mono = time.monotonic()
+            delta: dict[str, Any] = {}
+            more_pending = False
+
+            for mode in ("script", "serial"):
+                ws = self._workspaces[mode]
+                elapsed = ws.elapsed_offset + (
+                    now_mono - ws.started_at if ws.started_at > 0 and ws.status == "running" else 0.0
+                )
+                run_elapsed = ws.run_elapsed_offset + (
+                    now_mono - ws.run_started_at if ws.run_started_at > 0 and ws.status == "running" else 0.0
+                )
+                eta_base = run_elapsed if mode == "script" and run_elapsed > 0 else elapsed
+                eta_str = "--:--:--"
+                if ws.status == "running" and 1.0 <= ws.overall_pct < 99.9 and eta_base > 0.5:
+                    rem = eta_base * (100.0 - ws.overall_pct) / ws.overall_pct
+                    eta_str = format_duration(rem).split(".")[0]
+
+                elapsed_str = format_duration(elapsed)
+                pct_val = round(ws.overall_pct, 1)
+                used_b = ws.log_store.total_bytes
+                max_b = ws.log_store.max_bytes
+                total_lines = len(ws.log_entries)
+                anom_count = len(ws.anomaly_entries)
+
+                logs: list[dict[str, Any]] = []
+                if ws.pending_logs:
+                    n = min(len(ws.pending_logs), self.MAX_PUSH_BATCH)
+                    logs = [ws.pending_logs.popleft() for _ in range(n)]
+                    if ws.pending_logs:
+                        more_pending = True
+
+                anoms: list[dict[str, Any]] = []
+                if ws.pending_anomalies:
+                    n_a = min(len(ws.pending_anomalies), 100)
+                    anoms = [ws.pending_anomalies.popleft() for _ in range(n_a)]
+                    if ws.pending_anomalies:
+                        more_pending = True
+
+                meta_sig = (ws.status, elapsed_str, pct_val, ws.progress_detail, eta_str, used_b, max_b, total_lines, anom_count)
+                meta_changed = meta_sig != ws.last_pushed_meta
+                watches_changed = ws.watch_rev != ws.last_pushed_watch_rev
+
+                sched_changed = False
+                sched_payload = None
+                if mode == "serial":
+                    sched_sig = (
+                        bool(self.scheduler.is_running),
+                        self._sched_source if self.scheduler.is_running else "",
+                        self._sched_mode,
+                        self._sched_seq_rounds,
+                        int(self.scheduler.total_sent),
+                        int(self.serial_runner.rx_bytes),
+                        int(self.serial_runner.tx_bytes),
+                        len(self.scheduled_commands),
+                    )
+                    if sched_sig != self._last_pushed_sched_sig:
+                        sched_changed = True
+                        self._last_pushed_sched_sig = sched_sig
+                        sched_payload = self._serialize_scheduler()
+
+                if not (logs or anoms or meta_changed or watches_changed or sched_changed):
+                    continue
+
+                ws.last_pushed_meta = meta_sig
+                mode_delta: dict[str, Any] = {
+                    "status": ws.status,
+                    "elapsed": elapsed_str,
+                    "pct": pct_val,
+                    "detail": ws.progress_detail,
+                    "eta": eta_str,
+                    "used_bytes": used_b,
+                    "max_bytes": max_b,
+                    "total_lines": total_lines,
+                    "anomaly_count": anom_count,
+                }
+                if logs:
+                    mode_delta["logs"] = logs
+                if anoms:
+                    mode_delta["anomalies"] = anoms
+                if watches_changed:
+                    ws.last_pushed_watch_rev = ws.watch_rev
+                    mode_delta["watches"] = [self._serialize_watch(w) for w in ws.watch_rules]
+                if sched_payload is not None:
+                    mode_delta["scheduler"] = sched_payload
+                delta[mode] = mode_delta
+
+            if more_pending:
+                self._push_wakeup.set()
+            return delta if delta else None
 
     def poll(self) -> dict[str, Any]:
         with self._lock:
@@ -664,7 +844,8 @@ class StressTermWebBridge:
                 ws.run_started_at = 0.0
             ws.status = "idle"
             ws.progress_detail = "已停止"
-            return {"ok": True}
+        self._notify_dirty()
+        return {"ok": True}
 
     def send_stdin(self, text: str) -> dict[str, Any]:
         ok = self.runner.send_stdin(text)
@@ -912,14 +1093,18 @@ class StressTermWebBridge:
             ws.log_entries.clear()
             ws.pending_logs.clear()
             ws.log_store.clear()
-            return {"ok": True}
+            ws.last_pushed_meta = ()
+        self._notify_dirty()
+        return {"ok": True}
 
     def clear_anomalies(self, mode: str) -> dict[str, Any]:
         with self._lock:
             ws = self._workspaces[mode]
             ws.anomaly_entries.clear()
             ws.pending_anomalies.clear()
-            return {"ok": True}
+            ws.last_pushed_meta = ()
+        self._notify_dirty()
+        return {"ok": True}
 
     def add_watch(self, mode: str, pattern: str, name: str, threshold: str, is_regex: bool) -> dict[str, Any]:
         pat = pattern.strip()
@@ -935,23 +1120,32 @@ class StressTermWebBridge:
         with self._lock:
             ws = self._workspaces[mode]
             ws.watch_rules.append(w)
+            ws.watch_rev += 1
             self._save_config()
-            return {"ok": True, "watches": [self._serialize_watch(x) for x in ws.watch_rules]}
+            watches = [self._serialize_watch(x) for x in ws.watch_rules]
+        self._notify_dirty()
+        return {"ok": True, "watches": watches}
 
     def delete_watch(self, mode: str, idx: int) -> dict[str, Any]:
         with self._lock:
             ws = self._workspaces[mode]
             if 0 <= idx < len(ws.watch_rules):
                 ws.watch_rules.pop(idx)
+                ws.watch_rev += 1
                 self._save_config()
-            return {"ok": True, "watches": [self._serialize_watch(x) for x in ws.watch_rules]}
+            watches = [self._serialize_watch(x) for x in ws.watch_rules]
+        self._notify_dirty()
+        return {"ok": True, "watches": watches}
 
     def reset_watches(self, mode: str) -> dict[str, Any]:
         with self._lock:
             ws = self._workspaces[mode]
             for w in ws.watch_rules:
                 w.reset_stats()
-            return {"ok": True, "watches": [self._serialize_watch(x) for x in ws.watch_rules]}
+            ws.watch_rev += 1
+            watches = [self._serialize_watch(x) for x in ws.watch_rules]
+        self._notify_dirty()
+        return {"ok": True, "watches": watches}
 
     def save_anomaly_rules(self, mode: str, rules: list[dict[str, Any]]) -> dict[str, Any]:
         with self._lock:
@@ -1023,6 +1217,8 @@ class StressTermWebBridge:
         return {"ok": True, "path": out_path}
 
     def shutdown(self) -> None:
+        self.stop_push_stream()
+        self._window = None
         self._save_config()
         try:
             self.scheduler.stop()
@@ -1065,6 +1261,7 @@ def run_web_app(
         background_color="#eef0f5",
     )
     bridge.bind_window(window)
+    window.events.closing += lambda: bridge.stop_push_stream()
     window.events.closed += lambda: bridge.shutdown()
     if autorun and bridge.active_mode == "script" and bridge.command:
         window.events.loaded += lambda: bridge.start_script(bridge.command, bridge.cwd, bridge.repeat)

@@ -979,9 +979,12 @@ class ProcessRunner:
             return self._trim_stream_file_if_needed(path, new_offset)
         return new_offset
 
-    def _tail_once(self, flush_eof: bool = False) -> None:
+    def _tail_once(self, flush_eof: bool = False) -> bool:
+        prev_out = self._out_offset
+        prev_err = self._err_offset
         self._out_offset = self._read_stream_chunk(self._stdout_path, self._out_offset, "stdout", flush_eof)
         self._err_offset = self._read_stream_chunk(self._stderr_path, self._err_offset, "stderr", flush_eof)
+        return (self._out_offset != prev_out) or (self._err_offset != prev_err)
 
     def _launch_single_run(self, command: str, cwd: Optional[str]) -> Optional[subprocess.Popen]:
         env = os.environ.copy()
@@ -1013,7 +1016,7 @@ class ProcessRunner:
     def _watch_active_process(self) -> tuple[bool, int]:
         """Watch active process until it exits or pause is requested. Returns (was_paused, returncode)."""
         while not self._pause_requested.is_set():
-            self._tail_once(flush_eof=False)
+            had_data = self._tail_once(flush_eof=False)
 
             with self._lock:
                 proc = self._proc
@@ -1040,7 +1043,7 @@ class ProcessRunner:
                 self._active_root_ctime = None
                 return False, int(rc)
 
-            time.sleep(0.03)
+            time.sleep(0.004 if had_data else 0.012)
 
         # Paused: drain complete lines already flushed before suspension
         self._tail_once(flush_eof=False)

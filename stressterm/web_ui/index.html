@@ -444,6 +444,8 @@
     user-select: text;
     font-size: 12.5px;
     line-height: 1.62;
+    contain: strict;
+    overflow-anchor: none;
   }
 
   .log-line {
@@ -453,11 +455,17 @@
     padding: 2px 8px;
     border-radius: 6px;
     min-width: 0;
-    transition: background 220ms ease;
+    contain: layout style;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 24px;
   }
   .log-line:hover { background: rgba(255, 255, 255, 0.03); }
   .log-line.is-anomaly { background: var(--term-anom-bg); }
-  .log-line.flash { background: var(--term-flash) !important; }
+  .log-line.flash { animation: logFlash 1.4s ease-out; }
+  @keyframes logFlash {
+    0%, 25% { background: var(--term-flash); }
+    100% { background: transparent; }
+  }
   .log-ts { color: var(--term-muted); font-size: 11.5px; flex-shrink: 0; }
   .log-no { color: var(--term-muted); opacity: 0.72; font-size: 11.5px; min-width: 34px; text-align: right; flex-shrink: 0; }
   .log-text { color: var(--term-fg); flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; }
@@ -887,7 +895,7 @@
         <div class="brand">
           <img id="brandIcon" class="brand-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e293b'/%3E%3Cstop offset='100%25' stop-color='%230b0f17'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M17 22l12 10-12 10' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='33' y1='42' x2='48' y2='42' stroke='%23e2e8f0' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" alt="StressTerm" />
           <span class="brand-name">StressTerm</span>
-          <span class="brand-ver" id="verText">v2.0.1</span>
+          <span class="brand-ver" id="verText">v2.0.2</span>
         </div>
         <div class="segmented" id="modeSeg">
           <button data-mode="script" class="active">脚本压测</button>
@@ -1175,6 +1183,13 @@ function renderSparkline(hist, alert) {
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;"><polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg>`;
 }
 
+const pendingRenderLogs = [];
+const pendingRenderAnoms = [];
+let _lastRuntimeSig = "";
+let _lastMetaSig = "";
+let _lastProgrammaticScrollTs = 0;
+let _lastScrollTop = 0;
+
 function applyTheme(t) {
   state.theme = t;
   document.documentElement.setAttribute("data-theme", t);
@@ -1190,64 +1205,186 @@ function applyMode(m) {
   $("schedDrawer").classList.toggle("hidden", m !== "serial" || !state.schedDrawerOpen);
   $("dockPrompt").textContent = m === "script" ? "STDIN ›" : "TX ›";
   $("dockInput").placeholder = m === "script" ? "向运行中的脚本发送标准输入（回车发送）..." : "输入串口发送内容（回车发送，也可用于下方定时发送）...";
+  pendingRenderLogs.length = 0;
+  pendingRenderAnoms.length = 0;
+  _lastRuntimeSig = "";
+  _lastMetaSig = "";
   renderAll();
+}
+
+const MAX_DOM_LINES = 2500;
+const TRIM_DOM_TO = 2000;
+const compiledFilter = {
+  incRaw: "",
+  excRaw: "",
+  incLower: "",
+  excLower: "",
+  incRe: null,
+  excRe: null,
+  hasInc: false,
+  hasExc: false,
+};
+
+function updateCompiledFilter() {
+  const inc = $("incFilter").value.trim();
+  const exc = $("excFilter").value.trim();
+  compiledFilter.incRaw = inc;
+  compiledFilter.excRaw = exc;
+  compiledFilter.incLower = inc.toLowerCase();
+  compiledFilter.excLower = exc.toLowerCase();
+  compiledFilter.hasInc = inc.length > 0;
+  compiledFilter.hasExc = exc.length > 0;
+  compiledFilter.incRe = null;
+  compiledFilter.excRe = null;
+  if (state.useRegex) {
+    if (inc) { try { compiledFilter.incRe = new RegExp(inc, "i"); } catch {} }
+    if (exc) { try { compiledFilter.excRe = new RegExp(exc, "i"); } catch {} }
+  }
 }
 
 function matchesFilter(entry) {
   if (state.quick === "anomaly" && !entry.is_anomaly) return false;
   if (state.quick === "watch" && (!entry.matched_watches || !entry.matched_watches.length)) return false;
-  const inc = $("incFilter").value.trim();
-  const exc = $("excFilter").value.trim();
+  if (!compiledFilter.hasInc && !compiledFilter.hasExc) return true;
   const txt = entry.text || "";
-  if (inc) {
+  if (compiledFilter.hasInc) {
     if (state.useRegex) {
-      try { if (!new RegExp(inc, "i").test(txt)) return false; } catch { return true; }
-    } else if (!txt.toLowerCase().includes(inc.toLowerCase())) return false;
+      if (compiledFilter.incRe && !compiledFilter.incRe.test(txt)) return false;
+    } else if (!txt.toLowerCase().includes(compiledFilter.incLower)) {
+      return false;
+    }
   }
-  if (exc) {
+  if (compiledFilter.hasExc) {
     if (state.useRegex) {
-      try { if (new RegExp(exc, "i").test(txt)) return false; } catch {}
-    } else if (txt.toLowerCase().includes(exc.toLowerCase())) return false;
+      if (compiledFilter.excRe && compiledFilter.excRe.test(txt)) return false;
+    } else if (txt.toLowerCase().includes(compiledFilter.excLower)) {
+      return false;
+    }
   }
   return true;
 }
 
-function buildLogHtml(e) {
-  const cls = e.is_anomaly ? "anomaly" : (e.matched_watches && e.matched_watches.length ? "watch" : e.stream);
-  return `<div class="log-line ${e.is_anomaly ? "is-anomaly" : ""}" data-line="${e.line_no}">` +
-    `<span class="log-ts">${escapeHtml(e.timestamp)}</span>` +
-    `<span class="log-no">#${e.line_no}</span>` +
-    `<span class="log-text ${cls}">${escapeHtml(e.text)}</span>` +
-  `</div>`;
+function createLogElement(e) {
+  const row = document.createElement("div");
+  row.className = e.is_anomaly ? "log-line is-anomaly" : "log-line";
+  row.dataset.line = String(e.line_no);
+
+  const ts = document.createElement("span");
+  ts.className = "log-ts";
+  ts.textContent = e.timestamp || "";
+
+  const no = document.createElement("span");
+  no.className = "log-no";
+  no.textContent = "#" + e.line_no;
+
+  const txt = document.createElement("span");
+  const cls = e.is_anomaly ? "anomaly" : (e.matched_watches && e.matched_watches.length ? "watch" : (e.stream || "stdout"));
+  txt.className = "log-text " + cls;
+  txt.textContent = e.text || "";
+
+  row.appendChild(ts);
+  row.appendChild(no);
+  row.appendChild(txt);
+  return row;
+}
+
+function trimConsoleDom(body) {
+  const excess = body.childElementCount - TRIM_DOM_TO;
+  if (excess <= 0) return;
+  const range = document.createRange();
+  range.setStartBefore(body.firstElementChild);
+  const cutoff = body.children[excess];
+  if (cutoff) {
+    range.setEndBefore(cutoff);
+    range.deleteContents();
+  }
+}
+
+function scrollConsoleToBottom(body) {
+  _lastProgrammaticScrollTs = performance.now();
+  body.scrollTop = body.scrollHeight;
+  _lastScrollTop = body.scrollTop;
+}
+
+function updateConsoleMeta(body, m) {
+  const visible = body.childElementCount;
+  const sig = `${visible}|${m.logs.length}|${m.used_bytes}|${m.max_bytes}`;
+  if (sig === _lastMetaSig) return;
+  _lastMetaSig = sig;
+  $("lineMeta").textContent = `${visible} / ${m.logs.length} 行`;
+  $("sizeMeta").textContent = `${fmtBytes(m.used_bytes)} / ${fmtBytes(m.max_bytes)}`;
 }
 
 function renderLogsFull() {
+  updateCompiledFilter();
   const m = state.modes[state.mode];
   const filtered = m.logs.filter(matchesFilter);
+  const start = filtered.length > MAX_DOM_LINES ? filtered.length - MAX_DOM_LINES : 0;
   const body = $("consoleBody");
-  body.innerHTML = filtered.map(buildLogHtml).join("");
-  $("lineMeta").textContent = `${filtered.length} / ${m.logs.length} 行`;
-  $("sizeMeta").textContent = `${fmtBytes(m.used_bytes)} / ${fmtBytes(m.max_bytes)}`;
-  if (state.autoScroll) body.scrollTop = body.scrollHeight;
+  const frag = document.createDocumentFragment();
+  for (let i = start; i < filtered.length; i++) {
+    frag.appendChild(createLogElement(filtered[i]));
+  }
+  body.textContent = "";
+  body.appendChild(frag);
+  _lastMetaSig = "";
+  updateConsoleMeta(body, m);
+  if (state.autoScroll) scrollConsoleToBottom(body);
 }
 
 function appendLogsIncremental(newEntries) {
   const m = state.modes[state.mode];
   const body = $("consoleBody");
-  let html = "";
-  for (const e of newEntries) {
-    if (matchesFilter(e)) html += buildLogHtml(e);
-  }
-  if (html) {
-    body.insertAdjacentHTML("beforeend", html);
-    if (body.childElementCount > 4000) {
-      while (body.childElementCount > 3500) body.firstElementChild.remove();
+  let added = 0;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < newEntries.length; i++) {
+    const e = newEntries[i];
+    if (matchesFilter(e)) {
+      frag.appendChild(createLogElement(e));
+      added++;
     }
-    if (state.autoScroll) body.scrollTop = body.scrollHeight;
   }
-  const visible = body.childElementCount;
-  $("lineMeta").textContent = `${visible} / ${m.logs.length} 行`;
-  $("sizeMeta").textContent = `${fmtBytes(m.used_bytes)} / ${fmtBytes(m.max_bytes)}`;
+  if (added > 0) {
+    body.appendChild(frag);
+    if (body.childElementCount > MAX_DOM_LINES) {
+      trimConsoleDom(body);
+    }
+    if (state.autoScroll) scrollConsoleToBottom(body);
+  }
+  updateConsoleMeta(body, m);
+}
+
+function createAnomElement(a) {
+  const item = document.createElement("div");
+  item.className = "anom-item";
+  item.tabIndex = 0;
+  item.setAttribute("role", "button");
+  const lineNo = a.line_no;
+  item.addEventListener("click", () => jumpToLine(lineNo));
+  item.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") jumpToLine(lineNo);
+  });
+
+  const head = document.createElement("div");
+  head.className = "anom-head mono";
+  const badge = document.createElement("span");
+  badge.className = "anom-badge";
+  badge.textContent = a.anomaly_rule || "ERROR";
+  const no = document.createElement("span");
+  no.textContent = "#" + lineNo;
+  const ts = document.createElement("span");
+  ts.textContent = a.timestamp || "";
+  head.appendChild(badge);
+  head.appendChild(no);
+  head.appendChild(ts);
+
+  const msg = document.createElement("div");
+  msg.className = "anom-msg mono";
+  msg.textContent = a.text || "";
+
+  item.appendChild(head);
+  item.appendChild(msg);
+  return item;
 }
 
 function renderAnomalies() {
@@ -1260,16 +1397,32 @@ function renderAnomalies() {
     list.innerHTML = '<div class="empty-state">暂无异常命中 · 命中 ERROR / Exception / Timeout 时自动固定于此</div>';
     return;
   }
-  list.innerHTML = m.anomalies.slice(-200).reverse().map(a => `
-    <div class="anom-item" tabindex="0" role="button" onclick="jumpToLine(${a.line_no})" onkeydown="if(event.key==='Enter'||event.key===' ')jumpToLine(${a.line_no})">
-      <div class="anom-head mono">
-        <span class="anom-badge">${escapeHtml(a.anomaly_rule || "ERROR")}</span>
-        <span>#${a.line_no}</span>
-        <span>${escapeHtml(a.timestamp)}</span>
-      </div>
-      <div class="anom-msg mono">${escapeHtml(a.text)}</div>
-    </div>
-  `).join("");
+  const frag = document.createDocumentFragment();
+  const slice = m.anomalies.slice(-200);
+  for (let i = slice.length - 1; i >= 0; i--) {
+    frag.appendChild(createAnomElement(slice[i]));
+  }
+  list.textContent = "";
+  list.appendChild(frag);
+}
+
+function appendAnomaliesIncremental(newAnoms) {
+  const m = state.modes[state.mode];
+  const pill = $("anomCount");
+  pill.textContent = m.anomalies.length;
+  pill.classList.toggle("has-err", m.anomalies.length > 0);
+  const list = $("anomList");
+  if (list.firstElementChild && list.firstElementChild.classList.contains("empty-state")) {
+    list.textContent = "";
+  }
+  const frag = document.createDocumentFragment();
+  for (let i = newAnoms.length - 1; i >= 0; i--) {
+    frag.appendChild(createAnomElement(newAnoms[i]));
+  }
+  list.insertBefore(frag, list.firstChild);
+  while (list.childElementCount > 200) {
+    list.lastElementChild.remove();
+  }
 }
 
 window.jumpToLine = function(lineNo) {
@@ -1325,6 +1478,12 @@ window.deleteWatch = async function(idx) {
 
 function renderRuntime() {
   const m = state.modes[state.mode];
+  const s = state.modes.script.status;
+  const serOn = state.modes.serial.status === "running";
+  const sig = `${state.mode}|${m.status}|${m.elapsed}|${m.pct}|${m.detail}|${m.eta}|${s}|${serOn}`;
+  if (sig === _lastRuntimeSig) return;
+  _lastRuntimeSig = sig;
+
   $("runtimeClock").textContent = m.elapsed || "00:00:00.0";
   $("progFill").style.width = `${Math.min(100, Math.max(0, m.pct || 0))}%`;
   $("progPct").textContent = `${Number(m.pct || 0).toFixed(1)}%`;
@@ -1351,14 +1510,12 @@ function renderRuntime() {
   }
 
   // Script buttons state
-  const s = state.modes.script.status;
   $("btnRun").disabled = (s === "running");
   $("btnRunLabel").textContent = (s === "paused") ? "继续 (F5)" : "运行 (F5)";
   $("btnPause").disabled = (s !== "running");
   $("btnStop").disabled = (s !== "running" && s !== "paused");
 
   // Serial toggle button
-  const serOn = state.modes.serial.status === "running";
   $("btnSerialToggle").textContent = serOn ? "断开串口" : "打开串口";
   $("btnSerialToggle").className = serOn ? "btn btn-danger" : "btn btn-primary";
 }
@@ -1470,8 +1627,16 @@ document.querySelectorAll("#quickSeg button").forEach(btn => {
   });
 });
 
-$("incFilter").addEventListener("input", renderLogsFull);
-$("excFilter").addEventListener("input", renderLogsFull);
+let _filterTimer = null;
+function scheduleFilterRender() {
+  if (_filterTimer) clearTimeout(_filterTimer);
+  _filterTimer = setTimeout(() => {
+    _filterTimer = null;
+    renderLogsFull();
+  }, 50);
+}
+$("incFilter").addEventListener("input", scheduleFilterRender);
+$("excFilter").addEventListener("input", scheduleFilterRender);
 $("btnRegex").addEventListener("click", () => {
   state.useRegex = !state.useRegex;
   $("btnRegex").classList.toggle("on", state.useRegex);
@@ -1480,7 +1645,29 @@ $("btnRegex").addEventListener("click", () => {
 $("btnAutoScroll").addEventListener("click", () => {
   state.autoScroll = !state.autoScroll;
   $("btnAutoScroll").classList.toggle("on", state.autoScroll);
+  if (state.autoScroll) scrollConsoleToBottom($("consoleBody"));
 });
+$("consoleBody").addEventListener("wheel", (e) => {
+  if (e.deltaY < 0 && state.autoScroll) {
+    state.autoScroll = false;
+    $("btnAutoScroll").classList.remove("on");
+  }
+}, { passive: true });
+$("consoleBody").addEventListener("scroll", () => {
+  const body = $("consoleBody");
+  const curTop = body.scrollTop;
+  const distToBottom = body.scrollHeight - curTop - body.clientHeight;
+  const scrolledUp = curTop < _lastScrollTop - 2;
+  _lastScrollTop = curTop;
+  if (performance.now() - _lastProgrammaticScrollTs < 80) return;
+  if (state.autoScroll && scrolledUp && distToBottom > 40) {
+    state.autoScroll = false;
+    $("btnAutoScroll").classList.remove("on");
+  } else if (!state.autoScroll && distToBottom <= 16) {
+    state.autoScroll = true;
+    $("btnAutoScroll").classList.add("on");
+  }
+}, { passive: true });
 
 $("btnRun").addEventListener("click", async () => {
   const a = api();
@@ -1515,12 +1702,14 @@ $("btnClearLogs").addEventListener("click", async () => {
   if (a) await a.clear_logs(state.mode);
   state.modes[state.mode].logs = [];
   state.modes[state.mode].used_bytes = 0;
+  pendingRenderLogs.length = 0;
   renderLogsFull();
 });
 $("btnClearAnoms").addEventListener("click", async () => {
   const a = api();
   if (a) await a.clear_anomalies(state.mode);
   state.modes[state.mode].anomalies = [];
+  pendingRenderAnoms.length = 0;
   renderAnomalies();
 });
 
@@ -1718,6 +1907,109 @@ function loadDemoPreview() {
   renderAll();
 }
 
+let _rafScheduled = false;
+let _dirtyRuntime = false;
+let _dirtyWatches = false;
+let _dirtyScheduler = false;
+let _dirtyMeta = false;
+let _lastWatchRenderAt = 0;
+let _watchTrailingTimer = null;
+
+function flushFrame() {
+  _rafScheduled = false;
+  if (pendingRenderLogs.length) {
+    const batch = pendingRenderLogs.splice(0, pendingRenderLogs.length);
+    appendLogsIncremental(batch);
+    _dirtyMeta = false;
+  } else if (_dirtyMeta) {
+    _dirtyMeta = false;
+    updateConsoleMeta($("consoleBody"), state.modes[state.mode]);
+  }
+  if (pendingRenderAnoms.length) {
+    const abatch = pendingRenderAnoms.splice(0, pendingRenderAnoms.length);
+    appendAnomaliesIncremental(abatch);
+  }
+  if (_dirtyWatches) {
+    const now = performance.now();
+    if (now - _lastWatchRenderAt >= 100) {
+      _dirtyWatches = false;
+      _lastWatchRenderAt = now;
+      if (_watchTrailingTimer) { clearTimeout(_watchTrailingTimer); _watchTrailingTimer = null; }
+      renderWatches();
+    } else if (!_watchTrailingTimer) {
+      _watchTrailingTimer = setTimeout(() => {
+        _watchTrailingTimer = null;
+        if (_dirtyWatches) {
+          _dirtyWatches = false;
+          _lastWatchRenderAt = performance.now();
+          renderWatches();
+        }
+      }, 110 - (now - _lastWatchRenderAt));
+    }
+  }
+  if (_dirtyRuntime) {
+    _dirtyRuntime = false;
+    renderRuntime();
+  }
+  if (_dirtyScheduler) {
+    _dirtyScheduler = false;
+    if (state.mode === "serial") renderScheduler();
+  }
+}
+
+function scheduleFrame() {
+  if (!_rafScheduled) {
+    _rafScheduled = true;
+    requestAnimationFrame(flushFrame);
+  }
+}
+
+function ingestDelta(delta) {
+  if (!delta) return;
+  for (const k of ["script", "serial"]) {
+    const d = delta[k];
+    if (!d) continue;
+    const m = state.modes[k];
+    if (d.status !== undefined) m.status = d.status;
+    if (d.elapsed !== undefined) m.elapsed = d.elapsed;
+    if (d.pct !== undefined) m.pct = d.pct;
+    if (d.detail !== undefined) m.detail = d.detail;
+    if (d.eta !== undefined) m.eta = d.eta;
+    if (d.used_bytes !== undefined) m.used_bytes = d.used_bytes;
+    if (d.max_bytes !== undefined) m.max_bytes = d.max_bytes;
+    if (d.watches !== undefined) {
+      m.watches = d.watches;
+      if (k === state.mode) _dirtyWatches = true;
+    }
+    if (k === "serial" && d.scheduler) {
+      state.scheduler = d.scheduler;
+      _dirtyScheduler = true;
+    }
+    if (d.logs && d.logs.length) {
+      m.logs.push(...d.logs);
+      if (m.logs.length > 6000) m.logs.splice(0, m.logs.length - 6000);
+      if (k === state.mode) {
+        pendingRenderLogs.push(...d.logs);
+        if (pendingRenderLogs.length > MAX_DOM_LINES) {
+          pendingRenderLogs.splice(0, pendingRenderLogs.length - MAX_DOM_LINES);
+        }
+      }
+    }
+    if (d.anomalies && d.anomalies.length) {
+      m.anomalies.push(...d.anomalies);
+      if (m.anomalies.length > 2000) m.anomalies.splice(0, m.anomalies.length - 2000);
+      if (k === state.mode) {
+        pendingRenderAnoms.push(...d.anomalies);
+      }
+    }
+    if (k === state.mode) _dirtyMeta = true;
+  }
+  _dirtyRuntime = true;
+  scheduleFrame();
+}
+
+window.__stresstermPush = ingestDelta;
+
 async function bootPyWebView() {
   const a = api();
   if (!a) return loadDemoPreview();
@@ -1753,33 +2045,25 @@ async function bootPyWebView() {
   }
   applyMode(init.active_mode);
 
-  // Poll loop (90ms)
-  setInterval(async () => {
+  // Prefer 60Hz event-driven push from Python; fall back to non-overlapping adaptive poll if unavailable
+  let pushEnabled = false;
+  if (a.start_push_stream) {
     try {
-      const delta = await a.poll();
-      for (const k of ["script", "serial"]) {
-        const d = delta[k];
-        const m = state.modes[k];
-        m.status = d.status; m.elapsed = d.elapsed; m.pct = d.pct; m.detail = d.detail;
-        m.eta = d.eta; m.used_bytes = d.used_bytes; m.max_bytes = d.max_bytes; m.watches = d.watches;
-        if (k === "serial" && d.scheduler) {
-          state.scheduler = d.scheduler;
-        }
-        if (d.logs && d.logs.length) {
-          m.logs.push(...d.logs);
-          if (m.logs.length > 6000) m.logs.splice(0, m.logs.length - 6000);
-          if (k === state.mode) appendLogsIncremental(d.logs);
-        }
-        if (d.anomalies && d.anomalies.length) {
-          m.anomalies.push(...d.anomalies);
-          if (k === state.mode) renderAnomalies();
-        }
-      }
-      renderWatches();
-      renderRuntime();
-      if (state.mode === "serial") renderScheduler();
+      const res = await a.start_push_stream();
+      pushEnabled = !!(res && res.push);
     } catch {}
-  }, 90);
+  }
+
+  if (!pushEnabled) {
+    const pollTick = async () => {
+      try {
+        const delta = await a.poll();
+        ingestDelta(delta);
+      } catch {}
+      setTimeout(pollTick, 32);
+    };
+    setTimeout(pollTick, 32);
+  }
 }
 
 window.addEventListener("pywebviewready", bootPyWebView);

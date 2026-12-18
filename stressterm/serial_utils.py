@@ -660,9 +660,9 @@ class Win32SerialTransport:
                 raise OSError(err, f"设置串口参数失败: {ctypes.FormatError(err).strip()}")
 
             timeouts = _COMMTIMEOUTS(
-                ReadIntervalTimeout=15,
+                ReadIntervalTimeout=3,
                 ReadTotalTimeoutMultiplier=0,
-                ReadTotalTimeoutConstant=60,
+                ReadTotalTimeoutConstant=16,
                 WriteTotalTimeoutMultiplier=0,
                 WriteTotalTimeoutConstant=1500,
             )
@@ -876,7 +876,7 @@ class PySerialTransport:
             bytesize=config.bytesize,
             parity=parity_char,
             stopbits=stop_val,
-            timeout=0.06,
+            timeout=0.016,
             write_timeout=1.5,
             rtscts=(config.flow_control == "RTS/CTS"),
             xonxoff=(config.flow_control == "XON/XOFF"),
@@ -895,6 +895,9 @@ class PySerialTransport:
     def read(self, max_bytes: int = 4096) -> bytes:
         if not self._ser:
             return b""
+        in_waiting = getattr(self._ser, "in_waiting", 0)
+        if in_waiting > 0:
+            return self._ser.read(min(max_bytes, int(in_waiting)))
         return self._ser.read(max_bytes)
 
     def write(self, data: bytes) -> int:
@@ -1054,6 +1057,7 @@ class SerialRunner:
                 if transport is None or not transport.is_open:
                     break
 
+                read_start = time.monotonic()
                 chunk = transport.read(4096)
                 now = time.monotonic()
 
@@ -1082,17 +1086,13 @@ class SerialRunner:
                             del text_buf[: last_nl + 1]
                             for raw_line in complete.split(b"\n"):
                                 self._emit_rx_bytes(raw_line)
-
-                    if len(chunk) < 512:
-                        # Yield GIL briefly so high-frequency small UART packets coalesce smoothly
-                        time.sleep(0.002)
                 else:
                     # Flush partial line/hex packet after short idle gap
-                    if self.hex_display and hex_buf and (now - last_rx_ts) >= 0.08:
+                    if self.hex_display and hex_buf and (now - last_rx_ts) >= 0.04:
                         part = bytes(hex_buf)
                         hex_buf.clear()
                         self._emit_rx_line(f"RX << {format_hex_bytes(part)}")
-                    elif not self.hex_display and text_buf and (now - last_rx_ts) >= 0.14:
+                    elif not self.hex_display and text_buf and (now - last_rx_ts) >= 0.06:
                         # If carriage return is present, split on \r first
                         if b"\r" in text_buf:
                             parts = bytes(text_buf).split(b"\r")
@@ -1104,7 +1104,8 @@ class SerialRunner:
                             raw_part = bytes(text_buf)
                             text_buf.clear()
                             self._emit_rx_bytes(raw_part)
-                    time.sleep(0.01)
+                    if (now - read_start) < 0.003:
+                        time.sleep(0.004)
         except Exception as exc:
             if not self._stop_event.is_set():
                 unexpected = True

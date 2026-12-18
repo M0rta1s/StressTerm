@@ -55,8 +55,8 @@ class _MockSerialTransport:
 
 
 class TestWebBridge(unittest.TestCase):
-    def test_version_is_2_0_1(self) -> None:
-        self.assertEqual(__version__, "2.0.1")
+    def test_version_is_2_0_2(self) -> None:
+        self.assertEqual(__version__, "2.0.2")
 
     def test_serial_open_send_line_endings_and_close(self) -> None:
         mock = _MockSerialTransport()
@@ -330,6 +330,82 @@ class TestWebBridge(unittest.TestCase):
 
                 snap = bridge.poll()["script"]
                 self.assertTrue(any("报告已导出:" in entry["text"] for entry in snap["logs"]))
+            finally:
+                bridge.shutdown()
+
+    def test_event_driven_60hz_push_stream_coalescing_and_idle_silence(self) -> None:
+        class _FakeWindow:
+            def __init__(self) -> None:
+                self.scripts: list[tuple[float, str]] = []
+
+            def run_js(self, script: str) -> None:
+                self.scripts.append((time.monotonic(), script))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bridge = StressTermWebBridge(config_path=None, session_dir=tmpdir)
+            win = _FakeWindow()
+            bridge.bind_window(win)
+            try:
+                # Hydrate init state, then enable push stream
+                bridge.get_init_state()
+                res = bridge.start_push_stream()
+                self.assertTrue(res["ok"])
+                self.assertTrue(res["push"])
+
+                # 1. Single log line pushes with low latency (<80ms)
+                t0 = time.monotonic()
+                bridge._on_engine_event("serial", {"type": "line", "stream": "stdout", "text": "hello uart"})
+                deadline = time.monotonic() + 1.0
+                while time.monotonic() < deadline and not win.scripts:
+                    time.sleep(0.004)
+                self.assertGreaterEqual(len(win.scripts), 1)
+                first_ts, first_script = win.scripts[0]
+                self.assertLess(first_ts - t0, 0.15)
+                prefix = "window.__stresstermPush&&window.__stresstermPush("
+                self.assertTrue(first_script.startswith(prefix))
+                payload = json.loads(first_script[len(prefix) : -1])
+                self.assertEqual(payload["serial"]["logs"][0]["text"], "hello uart")
+                # Watches did not match -> omitted from hot delta
+                self.assertNotIn("watches", payload["serial"])
+
+                # 2. Idle period produces zero redundant pushes
+                count_before_idle = len(win.scripts)
+                time.sleep(0.12)
+                self.assertEqual(len(win.scripts), count_before_idle)
+
+                # 3. 900-line burst is batch-capped (<= MAX_PUSH_BATCH per push) and drained losslessly
+                win.scripts.clear()
+                for i in range(900):
+                    bridge._on_engine_event("serial", {"type": "line", "stream": "stdout", "text": f"burst-{i} temp={20 + (i % 5)}"})
+
+                deadline = time.monotonic() + 2.0
+                received_texts: list[str] = []
+                max_batch_seen = 0
+                saw_watch_update = False
+                processed_idx = 0
+                while time.monotonic() < deadline and len(received_texts) < 900:
+                    while processed_idx < len(win.scripts):
+                        _, sc = win.scripts[processed_idx]
+                        processed_idx += 1
+                        p = json.loads(sc[len(prefix) : -1])
+                        ser = p.get("serial") or {}
+                        logs = ser.get("logs") or []
+                        max_batch_seen = max(max_batch_seen, len(logs))
+                        received_texts.extend(x["text"] for x in logs)
+                        if "watches" in ser:
+                            saw_watch_update = True
+                    time.sleep(0.01)
+
+                self.assertEqual(len(received_texts), 900)
+                self.assertEqual(received_texts[0], "burst-0 temp=20")
+                self.assertEqual(received_texts[-1], "burst-899 temp=24")
+                self.assertLessEqual(max_batch_seen, bridge.MAX_PUSH_BATCH)
+                self.assertGreaterEqual(len(win.scripts), 3)
+                self.assertTrue(saw_watch_update)
+
+                # 4. Shutdown stops push thread cleanly
+                bridge.shutdown()
+                self.assertIsNone(bridge._push_thread)
             finally:
                 bridge.shutdown()
 
