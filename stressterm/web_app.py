@@ -13,6 +13,7 @@ import base64
 import json
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -30,6 +31,7 @@ from stressterm.engine import (
     ProcessRunner,
     WatchRule,
     default_anomaly_rules,
+    evaluate_threshold,
     format_duration,
     now_timestamp,
     parse_progress,
@@ -110,6 +112,7 @@ class StressTermWebBridge:
     PUSH_INTERVAL_S = 0.010  # Up to ~90-100Hz push so 60Hz/120Hz rAF never misses a VSync frame
     MAX_PUSH_BATCH = 400
     MAX_PENDING_LOGS = 6000
+    MAX_CMD_HISTORY = 30
 
     def __init__(
         self,
@@ -136,6 +139,8 @@ class StressTermWebBridge:
         self.command = initial_cmd or "python demo_stress_test.py"
         self.cwd = initial_cwd or os.getcwd()
         self.repeat = 1
+        self.command_history: list[str] = []
+        self.task_profiles: list[dict[str, Any]] = []
         self.max_log_size_mb = DEFAULT_MAX_LOG_MB
         self.auto_pause_on_exit = True
         self.auto_save_serial_log = True
@@ -312,6 +317,32 @@ class StressTermWebBridge:
                 self._workspaces["script"].anomaly_detector.set_rules(
                     [AnomalyRule.from_dict(x) for x in data["anomaly_rules"]]
                 )
+            if isinstance(data.get("command_history"), list):
+                seen_cmds: set[str] = set()
+                hist: list[str] = []
+                for item in data["command_history"]:
+                    cmd_s = str(item).strip()
+                    if cmd_s and cmd_s not in seen_cmds:
+                        seen_cmds.add(cmd_s)
+                        hist.append(cmd_s)
+                        if len(hist) >= self.MAX_CMD_HISTORY:
+                            break
+                self.command_history = hist
+            if isinstance(data.get("task_profiles"), list):
+                profiles: list[dict[str, Any]] = []
+                for p in data["task_profiles"]:
+                    if isinstance(p, dict) and str(p.get("name", "")).strip():
+                        profiles.append(
+                            {
+                                "name": str(p["name"]).strip(),
+                                "command": str(p.get("command", "")),
+                                "cwd": str(p.get("cwd", "")),
+                                "repeat": max(1, int(p.get("repeat", 1) or 1)),
+                                "watch_rules": list(p.get("watch_rules", [])) if isinstance(p.get("watch_rules"), list) else [],
+                                "anomaly_rules": list(p.get("anomaly_rules", [])) if isinstance(p.get("anomaly_rules"), list) else [],
+                            }
+                        )
+                self.task_profiles = profiles
             if isinstance(data.get("watch_rules"), list):
                 rules = [WatchRule.from_dict(x) for x in data["watch_rules"]]
                 for w in rules:
@@ -343,6 +374,11 @@ class StressTermWebBridge:
                         for x in sdata["scheduled_commands"]
                         if isinstance(x, dict)
                     ]
+                if isinstance(sdata.get("watch_rules"), list):
+                    s_rules = [WatchRule.from_dict(x) for x in sdata["watch_rules"] if isinstance(x, dict)]
+                    for w in s_rules:
+                        w.compile()
+                    self._workspaces["serial"].watch_rules = s_rules
         except Exception:
             pass
 
@@ -351,6 +387,7 @@ class StressTermWebBridge:
             return
         try:
             ws_s = self._workspaces["script"]
+            ws_ser = self._workspaces["serial"]
             payload = {
                 "version": __version__,
                 "theme": self.theme,
@@ -358,6 +395,8 @@ class StressTermWebBridge:
                 "command": self.command,
                 "cwd": self.cwd,
                 "repeat": str(self.repeat),
+                "command_history": list(self.command_history[: self.MAX_CMD_HISTORY]),
+                "task_profiles": list(self.task_profiles),
                 "max_log_size_mb": self.max_log_size_mb,
                 "anomaly_rules": [r.to_dict() for r in ws_s.anomaly_detector.rules],
                 "watch_rules": [w.to_dict() for w in ws_s.watch_rules],
@@ -371,6 +410,7 @@ class StressTermWebBridge:
                     "schedule_mode": self._sched_mode,
                     "schedule_seq_rounds": self._sched_seq_rounds,
                     "scheduled_commands": [t.to_dict() for t in self.scheduled_commands],
+                    "watch_rules": [w.to_dict() for w in ws_ser.watch_rules],
                 },
             }
             with open(self.config_path, "w", encoding="utf-8") as f:
@@ -402,7 +442,8 @@ class StressTermWebBridge:
             "max": round(w.max_val, 2) if w.max_val is not None else None,
             "avg": round(avg_val, 2) if avg_val is not None else None,
             "alert": w.alert_active,
-            "history": list(w.history)[-20:],
+            "last_line_no": w.last_line_no,
+            "history": list(w.history)[-120:],
         }
 
     def _append_line(self, mode: str, stream: str, raw_text: str, force_anomaly: str = "") -> None:
@@ -604,6 +645,8 @@ class StressTermWebBridge:
                 "command": self.command,
                 "cwd": self.cwd,
                 "repeat": self.repeat,
+                "command_history": list(self.command_history),
+                "task_profiles": list(self.task_profiles),
                 "max_log_size_mb": self.max_log_size_mb,
                 "serial_port": self.serial_port or (ports[0] if ports else ""),
                 "serial_baud": self.serial_baud,
@@ -781,11 +824,97 @@ class StressTermWebBridge:
         except Exception as exc:
             return {"ok": False, "url": GITHUB_REPO_URL, "error": str(exc)}
 
+    def _record_command_history(self, cmd: str) -> None:
+        c = cmd.strip()
+        if not c:
+            return
+        self.command_history = [c] + [x for x in self.command_history if x != c]
+        if len(self.command_history) > self.MAX_CMD_HISTORY:
+            self.command_history = self.command_history[: self.MAX_CMD_HISTORY]
+
+    def save_profile(self, name: str, command: str, cwd: str, repeat: int) -> dict[str, Any]:
+        pname = str(name or "").strip()
+        if not pname:
+            return {"ok": False, "error": "请输入预设名称"}
+        cmd = str(command or "").strip()
+        if not cmd:
+            return {"ok": False, "error": "命令不能为空"}
+        with self._lock:
+            ws = self._workspaces["script"]
+            entry = {
+                "name": pname,
+                "command": cmd,
+                "cwd": str(cwd or "").strip() or os.getcwd(),
+                "repeat": max(1, int(repeat or 1)),
+                "watch_rules": [w.to_dict() for w in ws.watch_rules],
+                "anomaly_rules": [r.to_dict() for r in ws.anomaly_detector.rules],
+            }
+            replaced = False
+            for i, existing in enumerate(self.task_profiles):
+                if existing.get("name") == pname:
+                    self.task_profiles[i] = entry
+                    replaced = True
+                    break
+            if not replaced:
+                self.task_profiles.append(entry)
+            self._record_command_history(cmd)
+            self._save_config()
+            return {
+                "ok": True,
+                "profile": entry,
+                "task_profiles": list(self.task_profiles),
+                "command_history": list(self.command_history),
+            }
+
+    def apply_profile(self, name: str) -> dict[str, Any]:
+        pname = str(name or "").strip()
+        with self._lock:
+            target = next((p for p in self.task_profiles if p.get("name") == pname), None)
+            if target is None:
+                return {"ok": False, "error": "未找到该场景预设"}
+            self.command = str(target.get("command", ""))
+            self.cwd = str(target.get("cwd", "")) or os.getcwd()
+            self.repeat = max(1, int(target.get("repeat", 1) or 1))
+            ws = self._workspaces["script"]
+            if isinstance(target.get("watch_rules"), list):
+                rules = [WatchRule.from_dict(x) for x in target["watch_rules"] if isinstance(x, dict)]
+                for w in rules:
+                    w.compile()
+                ws.watch_rules = rules
+                ws.watch_rev += 1
+            if isinstance(target.get("anomaly_rules"), list) and target["anomaly_rules"]:
+                ws.anomaly_detector.set_rules(
+                    [AnomalyRule.from_dict(x) for x in target["anomaly_rules"] if isinstance(x, dict)]
+                )
+            self._save_config()
+            watches = [self._serialize_watch(w) for w in ws.watch_rules]
+            anomaly_rules = [r.to_dict() for r in ws.anomaly_detector.rules]
+        self._notify_dirty()
+        return {
+            "ok": True,
+            "name": pname,
+            "command": self.command,
+            "cwd": self.cwd,
+            "repeat": self.repeat,
+            "watches": watches,
+            "anomaly_rules": anomaly_rules,
+        }
+
+    def delete_profile(self, name: str) -> dict[str, Any]:
+        pname = str(name or "").strip()
+        with self._lock:
+            before = len(self.task_profiles)
+            self.task_profiles = [p for p in self.task_profiles if p.get("name") != pname]
+            if len(self.task_profiles) != before:
+                self._save_config()
+            return {"ok": True, "task_profiles": list(self.task_profiles)}
+
     def start_script(self, command: str, cwd: str, repeat: int) -> dict[str, Any]:
         with self._lock:
             self.command = command.strip()
             self.cwd = cwd.strip() or os.getcwd()
             self.repeat = max(1, int(repeat or 1))
+            self._record_command_history(self.command)
             self._save_config()
             ws = self._workspaces["script"]
             if ws.status == "paused":
@@ -812,7 +941,7 @@ class StressTermWebBridge:
             ws.step_total = None
             ws.status = "running"
             self.runner.start(self.command, repeat_count=self.repeat, cwd=self.cwd)
-            return {"ok": True}
+            return {"ok": True, "command_history": list(self.command_history)}
 
     def pause_script(self) -> dict[str, Any]:
         with self._lock:
@@ -1110,16 +1239,57 @@ class StressTermWebBridge:
         pat = pattern.strip()
         if not pat:
             return {"ok": False, "error": "请输入监控词条"}
+        use_regex = bool(is_regex)
+        if use_regex:
+            try:
+                re.compile(pat)
+            except re.error as exc:
+                return {"ok": False, "error": f"正则语法错误: {exc}"}
         w = WatchRule(
             name=(name.strip() or pat),
             pattern=pat,
-            is_regex=bool(is_regex),
+            is_regex=use_regex,
             threshold=threshold.strip(),
         )
         w.compile()
         with self._lock:
             ws = self._workspaces[mode]
             ws.watch_rules.append(w)
+            ws.watch_rev += 1
+            self._save_config()
+            watches = [self._serialize_watch(x) for x in ws.watch_rules]
+        self._notify_dirty()
+        return {"ok": True, "watches": watches}
+
+    def update_watch(
+        self, mode: str, idx: int, pattern: str, name: str, threshold: str, is_regex: bool
+    ) -> dict[str, Any]:
+        pat = str(pattern or "").strip()
+        if not pat:
+            return {"ok": False, "error": "监控词条不能为空"}
+        use_regex = bool(is_regex)
+        if use_regex:
+            try:
+                re.compile(pat)
+            except re.error as exc:
+                return {"ok": False, "error": f"正则语法错误: {exc}"}
+        with self._lock:
+            ws = self._workspaces[mode]
+            if not (0 <= idx < len(ws.watch_rules)):
+                return {"ok": False, "error": "监控词条索引无效"}
+            w = ws.watch_rules[idx]
+            w.name = str(name or "").strip() or pat
+            w.threshold = str(threshold or "").strip()
+            if w.pattern != pat or w.is_regex != use_regex:
+                w.pattern = pat
+                w.is_regex = use_regex
+                w.compile()
+            if w.latest_num is not None:
+                w.alert_active = evaluate_threshold(w.latest_num, w.threshold)
+            elif w.hits > 0:
+                w.alert_active = evaluate_threshold(float(w.hits), w.threshold)
+            else:
+                w.alert_active = False
             ws.watch_rev += 1
             self._save_config()
             watches = [self._serialize_watch(x) for x in ws.watch_rules]
