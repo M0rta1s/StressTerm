@@ -883,6 +883,257 @@
   .console-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); background-clip: content-box; }
   .console-body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.30); background-clip: content-box; }
 
+  /* Mode Tab Background Status & Badges */
+  .segmented button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tab-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .tab-dot.running { background: var(--green); animation: pulse 1.6s infinite; }
+  .tab-dot.paused { background: var(--amber); }
+  .tab-dot.error { background: var(--red); }
+  .tab-badge {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+  }
+
+  /* Regex invalid state & in-log Find Bar */
+  .term-input.is-invalid, .input.is-invalid {
+    border-color: var(--red) !important;
+    box-shadow: 0 0 0 2px var(--red-soft) !important;
+  }
+  .filter-err-hint {
+    font-size: 11px;
+    color: var(--term-err);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .find-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .find-count {
+    font-size: 11px;
+    color: var(--term-muted);
+    min-width: 52px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  mark.log-hl {
+    background: rgba(251, 191, 36, 0.34);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+  mark.log-hl-cur {
+    background: #f59e0b;
+    color: #0b0e14;
+    border-radius: 3px;
+    padding: 0 2px;
+    font-weight: 700;
+  }
+  mark.log-hl-filter {
+    background: rgba(96, 165, 250, 0.26);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+
+  /* Watch panel enhancements */
+  .watch-add { flex-wrap: nowrap; }
+  .watch-regex-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text-3);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 120ms ease;
+  }
+  .watch-regex-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .watch-regex-btn.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .watch-re-tag {
+    display: inline-block;
+    font-size: 9.5px;
+    padding: 0 4px;
+    margin-left: 4px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    vertical-align: middle;
+  }
+  .watch-avg {
+    font-size: 10.5px;
+    color: var(--text-3);
+    margin-top: 1px;
+  }
+  .spark-btn {
+    border: none;
+    background: transparent;
+    padding: 3px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    transition: background 120ms ease;
+  }
+  .spark-btn:hover { background: var(--accent-soft); }
+  .row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .edit-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-3);
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .edit-btn:hover { background: var(--accent-soft); color: var(--accent); }
+
+  /* Studio Modals & Toast */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 14, 24, 0.52);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .modal-card {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.34);
+    width: 100%;
+    max-width: 440px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-card.wide { max-width: 620px; }
+  .modal-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .modal-field label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 11px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-soft);
+  }
+  .modal-err {
+    font-size: 11.5px;
+    color: var(--red);
+    min-height: 16px;
+  }
+  .trend-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .trend-stat {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .trend-stat-k { font-size: 10.5px; color: var(--text-3); font-weight: 600; }
+  .trend-stat-v { font-size: 14px; font-weight: 700; color: var(--text); }
+  .trend-chart-box {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px 8px;
+  }
+  .trend-hover-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-2);
+    margin-top: 6px;
+  }
+  .studio-toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 1200;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 160ms ease, transform 160ms ease;
+  }
+  .studio-toast.show { opacity: 1; transform: translateY(0); }
+  .studio-toast.err { border-color: var(--red); color: var(--red); }
+
   .hidden { display: none !important; }
 </style>
 </head>
@@ -898,8 +1149,16 @@
           <span class="brand-ver" id="verText">v2.0.2</span>
         </div>
         <div class="segmented" id="modeSeg">
-          <button data-mode="script" class="active">脚本压测</button>
-          <button data-mode="serial">串口终端</button>
+          <button data-mode="script" class="active">
+            <span class="tab-dot hidden" id="tabDotScript"></span>
+            <span>脚本压测</span>
+            <span class="tab-badge mono hidden" id="tabBadgeScript">0</span>
+          </button>
+          <button data-mode="serial">
+            <span class="tab-dot hidden" id="tabDotSerial"></span>
+            <span>串口终端</span>
+            <span class="tab-badge mono hidden" id="tabBadgeSerial">0</span>
+          </button>
         </div>
       </div>
 
@@ -924,7 +1183,8 @@
     <div id="scriptControls" style="display:flex;flex-direction:column;gap:8px;">
       <div class="ctrl-row">
         <span class="field-label">命令</span>
-        <input id="cmdInput" class="input grow mono" value="python demo_stress_test.py" placeholder="输入压测命令或脚本路径..." />
+        <input id="cmdInput" list="cmdHistoryList" class="input grow mono" value="python demo_stress_test.py" placeholder="输入压测命令或脚本路径（支持历史联想）..." />
+        <datalist id="cmdHistoryList"></datalist>
         <button class="btn btn-tonal" id="btnBrowseFile">浏览脚本</button>
         <span style="font-size:12px;color:var(--text-3);margin-left:4px;">轮次</span>
         <input id="repeatInput" type="number" min="1" max="99999" value="1" class="input num mono" />
@@ -939,6 +1199,12 @@
         <span class="field-label">目录</span>
         <input id="cwdInput" class="input grow mono sm" placeholder="工作目录..." />
         <button class="btn btn-tonal btn-sm" id="btnBrowseCwd">选择目录</button>
+        <span style="font-size:12px;color:var(--text-3);margin-left:6px;">预设</span>
+        <select id="profileSelect" class="select sm" style="width:154px;" title="一键切换已保存的任务场景预设">
+          <option value="">选择场景预设...</option>
+        </select>
+        <button class="btn btn-tonal btn-sm" id="btnSaveProfile" title="保存当前命令、目录、轮次与监控规则为场景预设">存为预设</button>
+        <button class="btn btn-ghost btn-sm" id="btnDelProfile" title="删除当前选中的预设" disabled>删除</button>
       </div>
     </div>
 
@@ -985,6 +1251,7 @@
           <input id="incFilter" class="term-input mono" style="flex:1.15;" placeholder="包含词条 / 正则..." />
           <input id="excFilter" class="term-input mono" style="flex:1;" placeholder="排除如 DEBUG / 心跳..." />
           <button class="term-btn" id="btnRegex" title="正则匹配">正则 .*</button>
+          <span class="filter-err-hint hidden" id="filterErrHint">正则错误</span>
         </div>
         <div class="console-bar-row">
           <div class="term-seg" id="quickSeg">
@@ -995,9 +1262,17 @@
           <div class="console-meta mono">
             <span id="sizeMeta">0 B / 1.00 GB</span>
             <span id="lineMeta">0 / 0 行</span>
+            <button class="term-btn" id="btnFindToggle" title="终端内搜索高亮 (Ctrl+F)">搜索</button>
             <button class="term-btn on" id="btnAutoScroll">自动滚屏</button>
             <button class="term-btn" id="btnClearLogs">清空</button>
           </div>
+        </div>
+        <div class="find-bar hidden" id="findBar">
+          <input id="findInput" class="term-input mono" style="flex:1;" placeholder="终端内搜索（保留上下文，Enter 下一个 / Shift+Enter 上一个 / Esc 关闭）..." />
+          <span class="find-count mono" id="findCount">0 / 0</span>
+          <button class="term-btn" id="btnFindPrev" title="上一个匹配 (Shift+Enter)">↑</button>
+          <button class="term-btn" id="btnFindNext" title="下一个匹配 (Enter)">↓</button>
+          <button class="term-btn" id="btnFindClose" title="关闭搜索 (Esc)">×</button>
         </div>
       </div>
 
@@ -1090,9 +1365,10 @@
           </div>
         </div>
         <div class="watch-add">
-          <input id="wPattern" class="input sm mono" style="flex:1.1;min-width:0;" placeholder="词条 (如 latency)" />
-          <input id="wName" class="input sm" style="flex:0.8;min-width:0;" placeholder="别名" />
-          <input id="wThresh" class="input sm mono" style="width:74px;" placeholder=">150" />
+          <input id="wPattern" class="input sm mono" style="flex:1.15;min-width:0;" placeholder="词条 / 正则 (回车添加)" />
+          <button class="watch-regex-btn mono" id="btnWatchRegex" title="切换正则表达式模式（可用捕获组提取数值）">.*</button>
+          <input id="wName" class="input sm" style="flex:0.7;min-width:0;" placeholder="别名" />
+          <input id="wThresh" class="input sm mono" style="width:66px;" placeholder=">150" />
           <button class="btn btn-tonal btn-sm" id="btnAddWatch">+ 添加</button>
         </div>
         <div class="watch-table-wrap">
@@ -1102,9 +1378,9 @@
                 <th>监控词条</th>
                 <th>当前值</th>
                 <th>趋势</th>
-                <th>最小 / 最大</th>
+                <th>最小 / 均 / 最大</th>
                 <th>状态</th>
-                <th style="width:28px;"></th>
+                <th style="width:52px;"></th>
               </tr>
             </thead>
             <tbody id="watchTbody"></tbody>
@@ -1139,13 +1415,116 @@
   </main>
 </div>
 
+<!-- Save Profile Modal -->
+<div class="modal-backdrop hidden" id="profileModal">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <div class="modal-title">保存任务场景预设</div>
+      <button class="btn btn-ghost btn-sm" id="btnProfileModalClose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-field">
+        <label for="profileNameInput">预设名称（同名将覆盖更新）</label>
+        <input id="profileNameInput" class="input" placeholder="例如：蓝牙断连长稳压测 / OTA 升级压测" />
+      </div>
+      <div style="font-size:11.5px;color:var(--text-3);">将同时保存当前脚本命令、工作目录、执行轮次、自定义监控词条与异常规则。</div>
+      <div class="modal-err" id="profileModalErr"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" id="btnProfileModalCancel">取消</button>
+      <button class="btn btn-primary btn-sm" id="btnProfileModalSave">保存预设</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Watch Modal -->
+<div class="modal-backdrop hidden" id="watchEditModal">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <div class="modal-title">编辑监控词条</div>
+      <button class="btn btn-ghost btn-sm" id="btnWatchEditClose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-field">
+        <label for="editWatchName">显示别名</label>
+        <input id="editWatchName" class="input" placeholder="例如：延迟(ms)" />
+      </div>
+      <div class="modal-field">
+        <label for="editWatchPattern">匹配词条或正则表达式</label>
+        <input id="editWatchPattern" class="input mono" placeholder="例如：latency 或 latency=([0-9.]+)" />
+      </div>
+      <div class="modal-field" style="flex-direction:row;align-items:center;justify-content:space-between;">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;">
+          <input type="checkbox" id="editWatchRegex" /> 使用正则表达式（支持捕获组提取数值）
+        </label>
+      </div>
+      <div class="modal-field">
+        <label for="editWatchThresh">告警阈值（留空表示不告警，支持 &gt;150 / &lt;=10 / !=0）</label>
+        <input id="editWatchThresh" class="input mono" placeholder="例如：>150" />
+      </div>
+      <div class="modal-err" id="watchEditErr"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost btn-sm" id="btnWatchEditCancel">取消</button>
+      <button class="btn btn-primary btn-sm" id="btnWatchEditSave">保存修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- Watch Trend Detail Modal -->
+<div class="modal-backdrop hidden" id="watchTrendModal">
+  <div class="modal-card wide">
+    <div class="modal-hdr">
+      <div class="modal-title">
+        <span id="trendModalTitle">词条趋势</span>
+        <span class="count-pill mono" id="trendModalPattern"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="btn btn-tonal btn-sm" id="btnTrendFilter">在终端过滤此词条</button>
+        <button class="btn btn-ghost btn-sm" id="btnTrendClose">×</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="trend-stats mono">
+        <div class="trend-stat"><span class="trend-stat-k">当前值</span><span class="trend-stat-v" id="trendValLatest">-</span></div>
+        <div class="trend-stat"><span class="trend-stat-k">均值</span><span class="trend-stat-v" id="trendValAvg">-</span></div>
+        <div class="trend-stat"><span class="trend-stat-k">最小值</span><span class="trend-stat-v" id="trendValMin">-</span></div>
+        <div class="trend-stat"><span class="trend-stat-k">最大值</span><span class="trend-stat-v" id="trendValMax">-</span></div>
+        <div class="trend-stat"><span class="trend-stat-k">命中次数</span><span class="trend-stat-v" id="trendValHits">0</span></div>
+      </div>
+      <div class="trend-chart-box">
+        <div id="trendChartSvgWrap"></div>
+        <div class="trend-hover-bar mono">
+          <span id="trendHoverInfo">悬停采样点查看具体数值</span>
+          <span id="trendThreshLabel"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="studio-toast" id="studioToast"></div>
+
 <script>
 const state = {
   mode: "script",
   theme: "apple",
   quick: "all",
   useRegex: false,
+  watchUseRegex: false,
   autoScroll: true,
+  findOpen: false,
+  findQuery: "",
+  findMatches: [],
+  findIndex: -1,
+  commandHistory: [],
+  taskProfiles: [],
+  activeProfile: "",
+  dockHistory: { script: [], serial: [] },
+  dockHistIdx: { script: -1, serial: -1 },
+  dockDraft: { script: "", serial: "" },
+  editWatchIdx: -1,
+  trendWatchIdx: -1,
   schedDrawerOpen: false,
   scheduler: { running: false, source: "", mode: "independent", seq_rounds: 0, total_sent: 0, rx_bytes: 0, tx_bytes: 0, tasks: [] },
   _lastSchedSig: "",
@@ -1169,13 +1548,48 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
+let _toastTimer = null;
+function showToast(msg, isErr = false) {
+  const el = $("studioToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.toggle("err", !!isErr);
+  el.classList.add("show");
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function renderCommandHistory() {
+  const dl = $("cmdHistoryList");
+  if (!dl) return;
+  dl.innerHTML = (state.commandHistory || []).map(c => `<option value="${escapeHtml(c)}"></option>`).join("");
+}
+
+function renderProfiles() {
+  const sel = $("profileSelect");
+  if (!sel) return;
+  const profiles = state.taskProfiles || [];
+  const prev = state.activeProfile || "";
+  sel.innerHTML = '<option value="">选择场景预设...</option>' + profiles.map(
+    p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`
+  ).join("");
+  if (prev && profiles.some(p => p.name === prev)) {
+    sel.value = prev;
+  } else {
+    state.activeProfile = "";
+    sel.value = "";
+  }
+  $("btnDelProfile").disabled = !sel.value;
+}
+
 function renderSparkline(hist, alert) {
-  if (!hist || hist.length < 2) return '<span style="color:var(--text-3)">—</span>';
+  const ptsArr = (hist || []).slice(-24);
+  if (ptsArr.length < 2) return '<span style="color:var(--text-3)">—</span>';
   const w = 56, h = 18;
-  const min = Math.min(...hist), max = Math.max(...hist);
+  const min = Math.min(...ptsArr), max = Math.max(...ptsArr);
   const span = (max - min) || 1;
-  const pts = hist.map((v, i) => {
-    const x = (i / (hist.length - 1)) * w;
+  const pts = ptsArr.map((v, i) => {
+    const x = (i / (ptsArr.length - 1)) * w;
     const y = h - 2 - ((v - min) / span) * (h - 4);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(" ");
@@ -1221,9 +1635,15 @@ const compiledFilter = {
   excLower: "",
   incRe: null,
   excRe: null,
+  incErr: "",
+  excErr: "",
   hasInc: false,
   hasExc: false,
 };
+
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 function updateCompiledFilter() {
   const inc = $("incFilter").value.trim();
@@ -1236,10 +1656,144 @@ function updateCompiledFilter() {
   compiledFilter.hasExc = exc.length > 0;
   compiledFilter.incRe = null;
   compiledFilter.excRe = null;
+  compiledFilter.incErr = "";
+  compiledFilter.excErr = "";
   if (state.useRegex) {
-    if (inc) { try { compiledFilter.incRe = new RegExp(inc, "i"); } catch {} }
-    if (exc) { try { compiledFilter.excRe = new RegExp(exc, "i"); } catch {} }
+    if (inc) {
+      try { compiledFilter.incRe = new RegExp(inc, "i"); }
+      catch (err) { compiledFilter.incErr = err && err.message ? err.message : "包含正则语法错误"; }
+    }
+    if (exc) {
+      try { compiledFilter.excRe = new RegExp(exc, "i"); }
+      catch (err) { compiledFilter.excErr = err && err.message ? err.message : "排除正则语法错误"; }
+    }
   }
+  $("incFilter").classList.toggle("is-invalid", !!compiledFilter.incErr);
+  $("excFilter").classList.toggle("is-invalid", !!compiledFilter.excErr);
+  const errMsg = compiledFilter.incErr || compiledFilter.excErr;
+  const hint = $("filterErrHint");
+  if (hint) {
+    hint.classList.toggle("hidden", !errMsg);
+    hint.title = errMsg || "";
+  }
+}
+
+function getActiveHighlightSpec() {
+  if (state.findOpen && state.findQuery) {
+    return { re: new RegExp(escapeRegExp(state.findQuery), "gi"), cls: "log-hl" };
+  }
+  if (compiledFilter.hasInc && !compiledFilter.incErr) {
+    try {
+      const src = state.useRegex ? compiledFilter.incRaw : escapeRegExp(compiledFilter.incRaw);
+      return { re: new RegExp(src, "gi"), cls: "log-hl-filter" };
+    } catch {}
+  }
+  return null;
+}
+
+function fillHighlightedText(el, text, spec) {
+  el.textContent = "";
+  if (!spec || !text) {
+    el.textContent = text || "";
+    return;
+  }
+  const re = new RegExp(spec.re.source, spec.re.flags);
+  let lastIdx = 0;
+  let m;
+  let guard = 0;
+  while ((m = re.exec(text)) !== null && guard < 200) {
+    guard++;
+    if (m[0].length === 0) {
+      re.lastIndex++;
+      continue;
+    }
+    if (m.index > lastIdx) {
+      el.appendChild(document.createTextNode(text.slice(lastIdx, m.index)));
+    }
+    const mk = document.createElement("mark");
+    mk.className = spec.cls;
+    mk.textContent = m[0];
+    el.appendChild(mk);
+    lastIdx = m.index + m[0].length;
+  }
+  if (lastIdx < text.length) {
+    el.appendChild(document.createTextNode(text.slice(lastIdx)));
+  }
+}
+
+function refreshFindHighlights(jumpToFirst = false) {
+  const body = $("consoleBody");
+  const spec = getActiveHighlightSpec();
+  const rows = body.children;
+  for (let i = 0; i < rows.length; i++) {
+    const txtEl = rows[i].lastElementChild;
+    if (!txtEl) continue;
+    const raw = txtEl.dataset.raw !== undefined ? txtEl.dataset.raw : txtEl.textContent;
+    fillHighlightedText(txtEl, raw, spec);
+  }
+  if (state.findOpen && state.findQuery) {
+    state.findMatches = Array.from(body.querySelectorAll("mark.log-hl"));
+    if (!state.findMatches.length) {
+      state.findIndex = -1;
+    } else if (jumpToFirst || state.findIndex < 0 || state.findIndex >= state.findMatches.length) {
+      state.findIndex = 0;
+    }
+    updateFindMatchCursor(jumpToFirst);
+  } else {
+    state.findMatches = [];
+    state.findIndex = -1;
+    $("findCount").textContent = "0 / 0";
+  }
+}
+
+function updateFindMatchCursor(scrollInto = true) {
+  const total = state.findMatches.length;
+  for (let i = 0; i < total; i++) {
+    state.findMatches[i].classList.remove("log-hl-cur");
+  }
+  if (!total || state.findIndex < 0) {
+    $("findCount").textContent = "0 / 0";
+    return;
+  }
+  const cur = state.findMatches[state.findIndex];
+  cur.classList.add("log-hl-cur");
+  $("findCount").textContent = `${state.findIndex + 1} / ${total}`;
+  if (scrollInto) {
+    if (state.autoScroll) {
+      state.autoScroll = false;
+      $("btnAutoScroll").classList.remove("on");
+    }
+    _lastProgrammaticScrollTs = performance.now();
+    cur.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+}
+
+function stepFindMatch(delta) {
+  if (!state.findOpen) return;
+  if (!state.findMatches.length) {
+    refreshFindHighlights(true);
+    return;
+  }
+  const total = state.findMatches.length;
+  state.findIndex = (state.findIndex + delta + total) % total;
+  updateFindMatchCursor(true);
+}
+
+function openFindBar() {
+  state.findOpen = true;
+  $("findBar").classList.remove("hidden");
+  $("btnFindToggle").classList.add("on");
+  $("findInput").focus();
+  $("findInput").select();
+  refreshFindHighlights(true);
+}
+
+function closeFindBar() {
+  if (!state.findOpen) return;
+  state.findOpen = false;
+  $("findBar").classList.add("hidden");
+  $("btnFindToggle").classList.remove("on");
+  refreshFindHighlights(false);
 }
 
 function matchesFilter(entry) {
@@ -1280,7 +1834,14 @@ function createLogElement(e) {
   const txt = document.createElement("span");
   const cls = e.is_anomaly ? "anomaly" : (e.matched_watches && e.matched_watches.length ? "watch" : (e.stream || "stdout"));
   txt.className = "log-text " + cls;
-  txt.textContent = e.text || "";
+  const rawTxt = e.text || "";
+  txt.dataset.raw = rawTxt;
+  const hlSpec = getActiveHighlightSpec();
+  if (hlSpec) {
+    fillHighlightedText(txt, rawTxt, hlSpec);
+  } else {
+    txt.textContent = rawTxt;
+  }
 
   row.appendChild(ts);
   row.appendChild(no);
@@ -1329,6 +1890,11 @@ function renderLogsFull() {
   body.appendChild(frag);
   _lastMetaSig = "";
   updateConsoleMeta(body, m);
+  if (state.findOpen && state.findQuery) {
+    state.findMatches = Array.from(body.querySelectorAll("mark.log-hl"));
+    state.findIndex = state.findMatches.length ? Math.min(Math.max(0, state.findIndex), state.findMatches.length - 1) : -1;
+    updateFindMatchCursor(false);
+  }
   if (state.autoScroll) scrollConsoleToBottom(body);
 }
 
@@ -1348,6 +1914,11 @@ function appendLogsIncremental(newEntries) {
     body.appendChild(frag);
     if (body.childElementCount > MAX_DOM_LINES) {
       trimConsoleDom(body);
+    }
+    if (state.findOpen && state.findQuery) {
+      state.findMatches = Array.from(body.querySelectorAll("mark.log-hl"));
+      if (state.findIndex >= state.findMatches.length) state.findIndex = state.findMatches.length - 1;
+      $("findCount").textContent = state.findMatches.length ? `${Math.max(1, state.findIndex + 1)} / ${state.findMatches.length}` : "0 / 0";
     }
     if (state.autoScroll) scrollConsoleToBottom(body);
   }
@@ -1450,19 +2021,136 @@ function renderWatches() {
   }
   tb.innerHTML = m.watches.map((w, idx) => {
     const minmax = (w.min !== null && w.max !== null) ? `${w.min} / ${w.max}` : "—";
+    const avgHtml = (w.avg !== null && w.avg !== undefined) ? `<div class="watch-avg">均 ${w.avg}</div>` : "";
     const statusCls = w.alert ? "alert" : (w.hits > 0 ? "ok" : "");
     const statusTxt = w.alert ? `告警 ${w.threshold}` : (w.hits > 0 ? `${w.hits} 次` : "等待");
+    const reTag = w.is_regex ? '<span class="watch-re-tag mono">.*</span>' : "";
     return `
       <tr class="${w.alert ? "is-alert" : ""}">
-        <td style="font-weight:600;">${escapeHtml(w.name)}</td>
+        <td style="font-weight:600;" title="${escapeHtml(w.pattern)}">${escapeHtml(w.name)}${reTag}</td>
         <td class="mono" style="font-weight:700;">${escapeHtml(w.latest)}</td>
-        <td>${renderSparkline(w.history, w.alert)}</td>
-        <td class="mono" style="color:var(--text-2);font-size:11.5px;">${minmax}</td>
+        <td><button class="spark-btn" onclick="openWatchTrend(${idx})" title="点击放大查看趋势分析图">${renderSparkline(w.history, w.alert)}</button></td>
+        <td class="mono" style="color:var(--text-2);font-size:11.5px;"><div>${minmax}</div>${avgHtml}</td>
         <td><span class="watch-status ${statusCls}">${escapeHtml(statusTxt)}</span></td>
-        <td><button class="del-btn" onclick="deleteWatch(${idx})" title="删除">×</button></td>
+        <td><span class="row-actions"><button class="edit-btn" onclick="openWatchEdit(${idx})" title="编辑词条与阈值">✎</button><button class="del-btn" onclick="deleteWatch(${idx})" title="删除">×</button></span></td>
       </tr>
     `;
   }).join("");
+  if (state.trendWatchIdx >= 0 && !$("watchTrendModal").classList.contains("hidden")) {
+    renderWatchTrendModal();
+  }
+}
+
+function parseNumericThreshold(expr) {
+  const m = String(expr || "").trim().match(/^(>=|<=|>|<|==|!=)\s*(-?\d+(?:\.\d+)?)$/);
+  return m ? { op: m[1], val: parseFloat(m[2]) } : null;
+}
+
+window.openWatchEdit = function(idx) {
+  const w = (state.modes[state.mode].watches || [])[idx];
+  if (!w) return;
+  state.editWatchIdx = idx;
+  $("editWatchName").value = w.name || "";
+  $("editWatchPattern").value = w.pattern || "";
+  $("editWatchRegex").checked = !!w.is_regex;
+  $("editWatchThresh").value = w.threshold || "";
+  $("watchEditErr").textContent = "";
+  $("watchEditModal").classList.remove("hidden");
+  $("editWatchName").focus();
+};
+
+function closeWatchEdit() {
+  state.editWatchIdx = -1;
+  $("watchEditModal").classList.add("hidden");
+}
+
+window.openWatchTrend = function(idx) {
+  const w = (state.modes[state.mode].watches || [])[idx];
+  if (!w) return;
+  state.trendWatchIdx = idx;
+  $("watchTrendModal").classList.remove("hidden");
+  renderWatchTrendModal();
+};
+
+function closeWatchTrend() {
+  state.trendWatchIdx = -1;
+  $("watchTrendModal").classList.add("hidden");
+}
+
+function renderWatchTrendModal() {
+  const w = (state.modes[state.mode].watches || [])[state.trendWatchIdx];
+  if (!w) { closeWatchTrend(); return; }
+  $("trendModalTitle").textContent = w.name || w.pattern;
+  $("trendModalPattern").textContent = (w.is_regex ? "正则: " : "词条: ") + (w.pattern || "");
+  $("trendValLatest").textContent = w.latest !== undefined ? String(w.latest) : "-";
+  $("trendValAvg").textContent = (w.avg !== null && w.avg !== undefined) ? String(w.avg) : "—";
+  $("trendValMin").textContent = (w.min !== null && w.min !== undefined) ? String(w.min) : "—";
+  $("trendValMax").textContent = (w.max !== null && w.max !== undefined) ? String(w.max) : "—";
+  $("trendValHits").textContent = String(w.hits || 0);
+  $("trendThreshLabel").textContent = w.threshold ? `告警阈值: ${w.threshold}` : "未设置阈值";
+
+  const wrap = $("trendChartSvgWrap");
+  const hist = w.history || [];
+  if (hist.length < 2) {
+    wrap.innerHTML = '<div class="empty-state" style="height:190px;">采样点不足（至少需要 2 个数值采样点才能绘制趋势图）</div>';
+    $("trendHoverInfo").textContent = `当前采样数: ${hist.length}`;
+    return;
+  }
+
+  const W = 560, H = 200, padL = 48, padR = 14, padT = 14, padB = 22;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const parsedT = parseNumericThreshold(w.threshold);
+  let yMin = Math.min(...hist);
+  let yMax = Math.max(...hist);
+  if (parsedT) {
+    yMin = Math.min(yMin, parsedT.val);
+    yMax = Math.max(yMax, parsedT.val);
+  }
+  const ySpan = (yMax - yMin) || Math.abs(yMax) || 1;
+  const lo = yMin - ySpan * 0.08;
+  const hi = yMax + ySpan * 0.08;
+  const mapX = (i) => padL + (i / (hist.length - 1)) * plotW;
+  const mapY = (v) => padT + plotH - ((v - lo) / (hi - lo)) * plotH;
+
+  const gridLines = [0, 0.5, 1].map(t => {
+    const val = lo + (hi - lo) * t;
+    const y = mapY(val);
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border-strong)" stroke-dasharray="3 3" stroke-width="1"/>
+            <text x="${padL - 6}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-3)" font-size="10.5">${val.toFixed(1)}</text>`;
+  }).join("");
+
+  let threshLine = "";
+  if (parsedT) {
+    const ty = mapY(parsedT.val);
+    threshLine = `<line x1="${padL}" y1="${ty.toFixed(1)}" x2="${W - padR}" y2="${ty.toFixed(1)}" stroke="var(--red)" stroke-dasharray="5 4" stroke-width="1.4"/>
+                  <text x="${W - padR - 4}" y="${(ty - 4).toFixed(1)}" text-anchor="end" fill="var(--red)" font-size="10.5" font-weight="700">${escapeHtml(w.threshold)}</text>`;
+  }
+
+  const pts = hist.map((v, i) => `${mapX(i).toFixed(1)},${mapY(v).toFixed(1)}`).join(" ");
+  const areaPts = `${mapX(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${pts} ${mapX(hist.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+  const col = w.alert ? "var(--red)" : "var(--accent)";
+  const circles = hist.map((v, i) => {
+    const cx = mapX(i).toFixed(1), cy = mapY(v).toFixed(1);
+    return `<circle cx="${cx}" cy="${cy}" r="${hist.length > 50 ? 2.4 : 3.2}" fill="${col}" data-idx="${i}" data-val="${v}" style="cursor:pointer;"/>`;
+  }).join("");
+
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" class="mono">
+    ${gridLines}
+    ${threshLine}
+    <polygon points="${areaPts}" fill="${col}" opacity="0.10"/>
+    <polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+    ${circles}
+    <text x="${padL}" y="${H - 4}" fill="var(--text-3)" font-size="10">最早 (#1)</text>
+    <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="var(--text-3)" font-size="10">最新 (#${hist.length})</text>
+  </svg>`;
+
+  $("trendHoverInfo").textContent = `最近 ${hist.length} 个采样点 · 悬停圆点查看精确值`;
+  wrap.querySelectorAll("circle[data-idx]").forEach(c => {
+    c.addEventListener("mouseenter", () => {
+      const idx = parseInt(c.dataset.idx, 10) + 1;
+      $("trendHoverInfo").textContent = `采样 #${idx} / ${hist.length} · 数值 = ${c.dataset.val}`;
+    });
+  });
 }
 
 window.deleteWatch = async function(idx) {
@@ -1476,13 +2164,42 @@ window.deleteWatch = async function(idx) {
   renderWatches();
 };
 
+function updateModeTabBadges() {
+  for (const [k, dotId, badgeId] of [
+    ["script", "tabDotScript", "tabBadgeScript"],
+    ["serial", "tabDotSerial", "tabBadgeSerial"],
+  ]) {
+    const modeObj = state.modes[k];
+    const dot = $(dotId);
+    const badge = $(badgeId);
+    if (dot) {
+      dot.className = "tab-dot";
+      if (modeObj.status === "running") dot.classList.add("running");
+      else if (modeObj.status === "paused") dot.classList.add("paused");
+      else if (modeObj.status === "error") dot.classList.add("error");
+      else dot.classList.add("hidden");
+    }
+    if (badge) {
+      const n = (modeObj.anomalies || []).length;
+      if (k !== state.mode && n > 0) {
+        badge.textContent = n > 99 ? "99+" : String(n);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+  }
+}
+
 function renderRuntime() {
   const m = state.modes[state.mode];
   const s = state.modes.script.status;
-  const serOn = state.modes.serial.status === "running";
-  const sig = `${state.mode}|${m.status}|${m.elapsed}|${m.pct}|${m.detail}|${m.eta}|${s}|${serOn}`;
+  const serSt = state.modes.serial.status;
+  const serOn = serSt === "running";
+  const sig = `${state.mode}|${m.status}|${m.elapsed}|${m.pct}|${m.detail}|${m.eta}|${s}|${serSt}|${state.modes.script.anomalies.length}|${state.modes.serial.anomalies.length}`;
   if (sig === _lastRuntimeSig) return;
   _lastRuntimeSig = sig;
+  updateModeTabBadges();
 
   $("runtimeClock").textContent = m.elapsed || "00:00:00.0";
   $("progFill").style.width = `${Math.min(100, Math.max(0, m.pct || 0))}%`;
@@ -1671,7 +2388,119 @@ $("consoleBody").addEventListener("scroll", () => {
 
 $("btnRun").addEventListener("click", async () => {
   const a = api();
-  if (a) await a.start_script($("cmdInput").value, $("cwdInput").value, parseInt($("repeatInput").value || "1", 10));
+  const cmdVal = $("cmdInput").value;
+  if (a) {
+    const res = await a.start_script(cmdVal, $("cwdInput").value, parseInt($("repeatInput").value || "1", 10));
+    if (res && Array.isArray(res.command_history)) {
+      state.commandHistory = res.command_history;
+      renderCommandHistory();
+    }
+  }
+});
+
+// Profile Preset Controls
+$("profileSelect").addEventListener("change", async () => {
+  const name = $("profileSelect").value;
+  state.activeProfile = name;
+  $("btnDelProfile").disabled = !name;
+  if (!name) return;
+  const a = api();
+  if (a && a.apply_profile) {
+    const res = await a.apply_profile(name);
+    if (res && res.ok) {
+      $("cmdInput").value = res.command || "";
+      $("cwdInput").value = res.cwd || "";
+      $("repeatInput").value = String(res.repeat || 1);
+      if (Array.isArray(res.watches)) {
+        state.modes.script.watches = res.watches;
+        renderWatches();
+      }
+      showToast(`已切换场景预设: ${name}`);
+    } else if (res && res.error) {
+      showToast(res.error, true);
+    }
+  }
+});
+
+function openProfileModal() {
+  $("profileNameInput").value = state.activeProfile || "";
+  $("profileModalErr").textContent = "";
+  $("profileModal").classList.remove("hidden");
+  $("profileNameInput").focus();
+  $("profileNameInput").select();
+}
+function closeProfileModal() {
+  $("profileModal").classList.add("hidden");
+}
+async function submitSaveProfile() {
+  const pname = $("profileNameInput").value.trim();
+  if (!pname) {
+    $("profileModalErr").textContent = "请输入预设名称";
+    return;
+  }
+  const a = api();
+  if (a && a.save_profile) {
+    const res = await a.save_profile(pname, $("cmdInput").value, $("cwdInput").value, parseInt($("repeatInput").value || "1", 10));
+    if (res && res.ok) {
+      state.taskProfiles = res.task_profiles || [];
+      state.activeProfile = pname;
+      if (Array.isArray(res.command_history)) {
+        state.commandHistory = res.command_history;
+        renderCommandHistory();
+      }
+      renderProfiles();
+      closeProfileModal();
+      showToast(`已保存场景预设: ${pname}`);
+    } else {
+      $("profileModalErr").textContent = (res && res.error) || "保存预设失败";
+    }
+  }
+}
+$("btnSaveProfile").addEventListener("click", openProfileModal);
+$("btnProfileModalClose").addEventListener("click", closeProfileModal);
+$("btnProfileModalCancel").addEventListener("click", closeProfileModal);
+$("btnProfileModalSave").addEventListener("click", submitSaveProfile);
+$("profileNameInput").addEventListener("keydown", e => { if (e.key === "Enter") submitSaveProfile(); });
+$("btnDelProfile").addEventListener("click", async () => {
+  const name = $("profileSelect").value;
+  if (!name) return;
+  const a = api();
+  if (a && a.delete_profile) {
+    const res = await a.delete_profile(name);
+    if (res && res.ok) {
+      state.taskProfiles = res.task_profiles || [];
+      state.activeProfile = "";
+      renderProfiles();
+      showToast(`已删除预设: ${name}`);
+    }
+  }
+});
+
+// Find Bar Events
+$("btnFindToggle").addEventListener("click", () => {
+  if (state.findOpen) closeFindBar();
+  else openFindBar();
+});
+$("btnFindClose").addEventListener("click", closeFindBar);
+$("btnFindPrev").addEventListener("click", () => stepFindMatch(-1));
+$("btnFindNext").addEventListener("click", () => stepFindMatch(1));
+let _findTimer = null;
+$("findInput").addEventListener("input", () => {
+  state.findQuery = $("findInput").value;
+  if (_findTimer) clearTimeout(_findTimer);
+  _findTimer = setTimeout(() => {
+    _findTimer = null;
+    refreshFindHighlights(true);
+  }, 60);
+});
+$("findInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    stepFindMatch(e.shiftKey ? -1 : 1);
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    closeFindBar();
+  }
 });
 $("btnPause").addEventListener("click", async () => { const a = api(); if (a) await a.pause_script(); });
 $("btnStop").addEventListener("click", async () => { const a = api(); if (a) await a.stop_script(); });
@@ -1713,19 +2542,99 @@ $("btnClearAnoms").addEventListener("click", async () => {
   renderAnomalies();
 });
 
-$("btnAddWatch").addEventListener("click", async () => {
+$("btnWatchRegex").addEventListener("click", () => {
+  state.watchUseRegex = !state.watchUseRegex;
+  $("btnWatchRegex").classList.toggle("on", state.watchUseRegex);
+  $("wPattern").classList.remove("is-invalid");
+});
+
+async function submitAddWatch() {
   const pat = $("wPattern").value.trim();
   if (!pat) return;
+  $("wPattern").classList.remove("is-invalid");
   const a = api();
   if (a) {
-    const res = await a.add_watch(state.mode, pat, $("wName").value.trim(), $("wThresh").value.trim(), false);
-    if (res.ok) state.modes[state.mode].watches = res.watches;
+    const res = await a.add_watch(state.mode, pat, $("wName").value.trim(), $("wThresh").value.trim(), state.watchUseRegex);
+    if (!res || !res.ok) {
+      $("wPattern").classList.add("is-invalid");
+      showToast((res && res.error) || "添加监控词条失败", true);
+      return;
+    }
+    state.modes[state.mode].watches = res.watches;
   } else {
-    state.modes[state.mode].watches.push({ name: $("wName").value.trim() || pat, pattern: pat, threshold: $("wThresh").value.trim(), hits: 0, latest: "-", min: null, max: null, alert: false, history: [] });
+    if (state.watchUseRegex) {
+      try { new RegExp(pat); }
+      catch { $("wPattern").classList.add("is-invalid"); showToast("正则语法错误", true); return; }
+    }
+    state.modes[state.mode].watches.push({
+      name: $("wName").value.trim() || pat,
+      pattern: pat,
+      is_regex: state.watchUseRegex,
+      threshold: $("wThresh").value.trim(),
+      hits: 0,
+      latest: "-",
+      min: null,
+      max: null,
+      avg: null,
+      alert: false,
+      history: [],
+    });
   }
   $("wPattern").value = ""; $("wName").value = ""; $("wThresh").value = "";
   renderWatches();
+}
+$("btnAddWatch").addEventListener("click", submitAddWatch);
+for (const id of ["wPattern", "wName", "wThresh"]) {
+  $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitAddWatch(); } });
+}
+
+// Watch Edit & Trend Modals Events
+async function submitWatchEdit() {
+  if (state.editWatchIdx < 0) return;
+  const pat = $("editWatchPattern").value.trim();
+  if (!pat) { $("watchEditErr").textContent = "匹配词条不能为空"; return; }
+  const name = $("editWatchName").value.trim();
+  const thresh = $("editWatchThresh").value.trim();
+  const isRe = $("editWatchRegex").checked;
+  const a = api();
+  if (a && a.update_watch) {
+    const res = await a.update_watch(state.mode, state.editWatchIdx, pat, name, thresh, isRe);
+    if (!res || !res.ok) {
+      $("watchEditErr").textContent = (res && res.error) || "保存失败";
+      return;
+    }
+    state.modes[state.mode].watches = res.watches;
+  } else {
+    const w = state.modes[state.mode].watches[state.editWatchIdx];
+    if (w) { w.name = name || pat; w.pattern = pat; w.threshold = thresh; w.is_regex = isRe; }
+  }
+  closeWatchEdit();
+  renderWatches();
+  showToast("监控词条已更新");
+}
+$("btnWatchEditClose").addEventListener("click", closeWatchEdit);
+$("btnWatchEditCancel").addEventListener("click", closeWatchEdit);
+$("btnWatchEditSave").addEventListener("click", submitWatchEdit);
+for (const id of ["editWatchName", "editWatchPattern", "editWatchThresh"]) {
+  $(id).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitWatchEdit(); } });
+}
+$("btnTrendClose").addEventListener("click", closeWatchTrend);
+$("btnTrendFilter").addEventListener("click", () => {
+  const w = (state.modes[state.mode].watches || [])[state.trendWatchIdx];
+  if (!w) return;
+  $("incFilter").value = w.pattern || "";
+  state.useRegex = !!w.is_regex;
+  $("btnRegex").classList.toggle("on", state.useRegex);
+  closeWatchTrend();
+  renderLogsFull();
 });
+for (const [bgId, closeFn] of [
+  ["profileModal", closeProfileModal],
+  ["watchEditModal", closeWatchEdit],
+  ["watchTrendModal", closeWatchTrend],
+]) {
+  $(bgId).addEventListener("click", e => { if (e.target === $(bgId)) closeFn(); });
+}
 
 $("btnResetWatches").addEventListener("click", async () => {
   const a = api();
@@ -1746,10 +2655,38 @@ async function doDockSend() {
     if (!txt && (isHex || ending === "无" || ending === "")) return;
     if (a) await a.send_serial(txt, isHex, ending);
   }
+  if (txt) {
+    const hist = state.dockHistory[state.mode];
+    if (!hist.length || hist[0] !== txt) {
+      hist.unshift(txt);
+      if (hist.length > 50) hist.pop();
+    }
+  }
+  state.dockHistIdx[state.mode] = -1;
+  state.dockDraft[state.mode] = "";
   $("dockInput").value = "";
 }
 $("btnDockSend").addEventListener("click", doDockSend);
-$("dockInput").addEventListener("keydown", e => { if (e.key === "Enter") doDockSend(); });
+$("dockInput").addEventListener("keydown", e => {
+  const m = state.mode;
+  const hist = state.dockHistory[m];
+  if (e.key === "Enter") {
+    doDockSend();
+  } else if (e.key === "ArrowUp") {
+    if (!hist.length) return;
+    e.preventDefault();
+    if (state.dockHistIdx[m] === -1) state.dockDraft[m] = $("dockInput").value;
+    if (state.dockHistIdx[m] < hist.length - 1) {
+      state.dockHistIdx[m]++;
+      $("dockInput").value = hist[state.dockHistIdx[m]];
+    }
+  } else if (e.key === "ArrowDown") {
+    if (state.dockHistIdx[m] === -1) return;
+    e.preventDefault();
+    state.dockHistIdx[m]--;
+    $("dockInput").value = state.dockHistIdx[m] === -1 ? state.dockDraft[m] : hist[state.dockHistIdx[m]];
+  }
+});
 
 $("btnRefreshPorts").addEventListener("click", async () => {
   const a = api();
@@ -1850,7 +2787,18 @@ $("btnSchedClear").addEventListener("click", async () => {
 });
 
 window.addEventListener("keydown", e => {
-  if (e.key === "F5") { e.preventDefault(); if (state.mode === "script" && !$("btnRun").disabled) $("btnRun").click(); }
+  if (e.key === "F5") {
+    e.preventDefault();
+    if (state.mode === "script" && !$("btnRun").disabled) $("btnRun").click();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+    e.preventDefault();
+    openFindBar();
+  } else if (e.key === "Escape") {
+    if (!$("profileModal").classList.contains("hidden")) closeProfileModal();
+    else if (!$("watchEditModal").classList.contains("hidden")) closeWatchEdit();
+    else if (!$("watchTrendModal").classList.contains("hidden")) closeWatchTrend();
+    else if (state.findOpen) closeFindBar();
+  }
 });
 
 function extractPortCode(label) {
@@ -1900,9 +2848,9 @@ function loadDemoPreview() {
   ];
   s.anomalies = [s.logs[4]];
   s.watches = [
-    { name: "延迟(ms)", pattern: "latency", threshold: ">150", hits: 7, latest: "184.7", min: 18.4, max: 184.7, alert: true, history: [18.4, 24.1, 31.6, 184.7, 29.2, 27.8, 25.4] },
-    { name: "QPS", pattern: "qps", threshold: "", hits: 7, latest: "442", min: 412, max: 442, alert: false, history: [412, 438, 426, 419, 431, 442] },
-    { name: "温度(C)", pattern: "temp", threshold: ">85", hits: 7, latest: "56.1", min: 44.2, max: 56.1, alert: false, history: [44.2, 47.8, 52.3, 54.1, 55.6, 56.1] },
+    { name: "延迟(ms)", pattern: "latency", threshold: ">150", hits: 7, latest: "184.7", min: 18.4, max: 184.7, avg: 48.7, alert: true, history: [18.4, 24.1, 31.6, 184.7, 29.2, 27.8, 25.4] },
+    { name: "QPS", pattern: "qps", threshold: "", hits: 7, latest: "442", min: 412, max: 442, avg: 428.0, alert: false, history: [412, 438, 426, 419, 431, 442] },
+    { name: "温度(C)", pattern: "temp", threshold: ">85", hits: 7, latest: "56.1", min: 44.2, max: 56.1, avg: 51.7, alert: false, history: [44.2, 47.8, 52.3, 54.1, 55.6, 56.1] },
   ];
   renderAll();
 }
@@ -2023,6 +2971,10 @@ async function bootPyWebView() {
   $("cmdInput").value = init.command;
   $("cwdInput").value = init.cwd;
   $("repeatInput").value = init.repeat;
+  state.commandHistory = Array.isArray(init.command_history) ? init.command_history : [];
+  state.taskProfiles = Array.isArray(init.task_profiles) ? init.task_profiles : [];
+  renderCommandHistory();
+  renderProfiles();
   populatePorts(init.serial_ports, init.serial_port);
   const targetBaud = String(init.serial_baud || 115200);
   const baudList = init.baudrates.map(b => String(b));

@@ -293,7 +293,7 @@ class WatchRule:
     num_count: int = 0
     alert_active: bool = False
     last_line_no: int = 0
-    history: deque[float] = field(default_factory=lambda: deque(maxlen=40))
+    history: deque[float] = field(default_factory=lambda: deque(maxlen=120))
 
     _compiled: Optional[re.Pattern[str]] = field(default=None, init=False, repr=False)
     _smart_num_re: Optional[re.Pattern[str]] = field(default=None, init=False, repr=False)

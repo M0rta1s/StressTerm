@@ -410,5 +410,115 @@ class TestWebBridge(unittest.TestCase):
                 bridge.shutdown()
 
 
+    def test_command_history_and_task_profiles_persistence(self) -> None:
+        import os
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = os.path.join(tmpdir, "config.json")
+            bridge = StressTermWebBridge(config_path=cfg_path, session_dir=tmpdir)
+            try:
+                # Validation rejects empty name or empty command
+                self.assertFalse(bridge.save_profile("", "python a.py", tmpdir, 1)["ok"])
+                self.assertFalse(bridge.save_profile("OTA压测", "   ", tmpdir, 1)["ok"])
+
+                # Add custom watch then save profile A
+                self.assertTrue(bridge.add_watch("script", "fps", "帧率", "<30", False)["ok"])
+                res_a = bridge.save_profile("蓝牙长稳", "python bt_stress.py", tmpdir, 5)
+                self.assertTrue(res_a["ok"])
+                self.assertEqual(len(res_a["task_profiles"]), 1)
+                self.assertIn("python bt_stress.py", res_a["command_history"])
+
+                # Save profile B and overwrite profile A
+                res_b = bridge.save_profile("OTA压测", "python ota.py --loop 10", tmpdir, 3)
+                self.assertTrue(res_b["ok"])
+                self.assertEqual(len(res_b["task_profiles"]), 2)
+                self.assertEqual(res_b["command_history"][0], "python ota.py --loop 10")
+
+                # Update same-name profile replaces in place
+                res_a2 = bridge.save_profile("蓝牙长稳", "python bt_stress.py --fast", tmpdir, 8)
+                self.assertTrue(res_a2["ok"])
+                self.assertEqual(len(res_a2["task_profiles"]), 2)
+                self.assertEqual(res_a2["command_history"][0], "python bt_stress.py --fast")
+            finally:
+                bridge.shutdown()
+
+            # Reload from disk and apply saved profile
+            bridge2 = StressTermWebBridge(config_path=cfg_path, session_dir=tmpdir)
+            try:
+                init = bridge2.get_init_state()
+                json.dumps(init)
+                self.assertEqual(len(init["task_profiles"]), 2)
+                self.assertIn("python bt_stress.py --fast", init["command_history"])
+
+                applied = bridge2.apply_profile("蓝牙长稳")
+                self.assertTrue(applied["ok"])
+                self.assertEqual(applied["command"], "python bt_stress.py --fast")
+                self.assertEqual(applied["repeat"], 8)
+                self.assertTrue(any(w["pattern"] == "fps" for w in applied["watches"]))
+                self.assertFalse(bridge2.apply_profile("不存在的预设")["ok"])
+
+                deleted = bridge2.delete_profile("OTA压测")
+                self.assertTrue(deleted["ok"])
+                self.assertEqual([p["name"] for p in deleted["task_profiles"]], ["蓝牙长稳"])
+            finally:
+                bridge2.shutdown()
+
+    def test_watch_regex_validation_update_history_and_serial_persistence(self) -> None:
+        import os
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = os.path.join(tmpdir, "config.json")
+            bridge = StressTermWebBridge(config_path=cfg_path, session_dir=tmpdir)
+            try:
+                # Invalid regex rejected with clear error
+                bad = bridge.add_watch("script", "[unclosed(", "坏正则", ">10", True)
+                self.assertFalse(bad["ok"])
+                self.assertIn("正则", bad["error"])
+
+                # Valid regex capture group watch
+                good = bridge.add_watch("script", r"rtt=([0-9.]+)ms", "RTT", ">150", True)
+                self.assertTrue(good["ok"])
+                rtt_idx = len(good["watches"]) - 1
+
+                # Feed 60 samples (>40 old cap) to verify extended 120-point trend history
+                for i in range(60):
+                    val = 100.0 + i * 2.0
+                    bridge._on_engine_event(
+                        "script",
+                        {"type": "line", "stream": "stdout", "text": f"ping ok rtt={val:.1f}ms"},
+                    )
+
+                snap = bridge.poll()["script"]
+                rtt_w = snap["watches"][rtt_idx]
+                self.assertEqual(rtt_w["hits"], 60)
+                self.assertEqual(len(rtt_w["history"]), 60)
+                self.assertTrue(rtt_w["alert"])
+                self.assertIsNotNone(rtt_w["avg"])
+
+                # Update threshold to >500 without losing stats; alert clears immediately
+                upd = bridge.update_watch("script", rtt_idx, r"rtt=([0-9.]+)ms", "RTT延迟", ">500", True)
+                self.assertTrue(upd["ok"])
+                upd_w = upd["watches"][rtt_idx]
+                self.assertEqual(upd_w["name"], "RTT延迟")
+                self.assertEqual(upd_w["hits"], 60)
+                self.assertFalse(upd_w["alert"])
+
+                # Invalid regex in update_watch rejected safely
+                bad_upd = bridge.update_watch("script", rtt_idx, "[bad", "RTT延迟", ">500", True)
+                self.assertFalse(bad_upd["ok"])
+
+                # Serial watch rule persists across reload
+                self.assertTrue(bridge.add_watch("serial", "bat_mv", "电池mV", "<3500", False)["ok"])
+            finally:
+                bridge.shutdown()
+
+            bridge2 = StressTermWebBridge(config_path=cfg_path, session_dir=tmpdir)
+            try:
+                ser_watches = bridge2.get_init_state()["serial"]["watches"]
+                self.assertTrue(any(w["pattern"] == "bat_mv" and w["threshold"] == "<3500" for w in ser_watches))
+            finally:
+                bridge2.shutdown()
+
+
 if __name__ == "__main__":
     unittest.main()
