@@ -55,8 +55,8 @@ class _MockSerialTransport:
 
 
 class TestWebBridge(unittest.TestCase):
-    def test_version_is_2_0_2(self) -> None:
-        self.assertEqual(__version__, "2.0.2")
+    def test_version_is_2_0_3(self) -> None:
+        self.assertEqual(__version__, "2.0.3")
 
     def test_serial_open_send_line_endings_and_close(self) -> None:
         mock = _MockSerialTransport()

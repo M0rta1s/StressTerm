@@ -1,8 +1,8 @@
 # <img src="assets/stressterm.png" width="48" height="48" align="center" alt="Icon" /> StressTerm
 
-一个面向自动化脚本压测、嵌入式串口调试与长时间稳定性测试的现代桌面终端工具。**V2.0.2 基于原生 Windows Edge WebView2 桌面端（Apple / Claude / Obsidian 三套工作室主题实时热切换）**，在保留全部经过验证的 Python 底层引擎（脚本压测 CMD + 原生 Win32 重叠 I/O 串口 TERMINAL、1 GB 分段环形日志、进程树挂起断点续跑）的基础上，带来「白瓷外壳 × 黑曜石精密终端舞台」的高对比视觉体验、实时 SVG 词条趋势微折线图、单次脚本精准进度条与精密计时器、串口智能防乱码与多指令定时发送队列，以及顶栏 GitHub 仓库快捷入口；同时仍支持通过 `--legacy-tk` 回退至零依赖 Tkinter 界面。
+一个面向自动化脚本压测、嵌入式串口调试与长时间稳定性测试的现代桌面终端工具。**V2.0.3 基于原生 Windows Edge WebView2 桌面端（Apple / Claude / Obsidian 三套工作室主题实时热切换）**，在保留全部经过验证的 Python 底层引擎（脚本压测 CMD + 原生 Win32 重叠 I/O 串口 TERMINAL、1 GB 分段环形日志、进程树挂起断点续跑）的基础上，带来「白瓷外壳 × 黑曜石精密终端舞台」的高对比视觉体验、实时 SVG 词条趋势微折线图、单次脚本精准进度条与精密计时器、串口智能防乱码与多指令定时发送队列，以及顶栏 GitHub 仓库快捷入口；同时仍支持通过 `--legacy-tk` 回退至零依赖 Tkinter 界面。
 
-[GitHub Releases 下载最新版](https://github.com/sekior11/StressTerm/releases)
+[GitHub Releases 下载最新版](https://github.com/M0rta1s/StressTerm/releases)
 
 ![StressTerm Screenshot](assets/screenshot-main.png)
 
@@ -13,7 +13,8 @@ StressTerm 专为嵌入式联调、App 自动化压测（如 ADB/UiAutomator 稳
 - 左侧主终端实时流式输出与 STDIN / 串口 TX 交互
 - **原生串口终端与智能防乱码（V2.0.1 增强）**：零第三方依赖枚举 COM 口与串口读写，支持最高 `3000000` bps 波特率、结束符（`\r\n` / `\n` / `\r` / `无`）、DTR/RTS 实时控制、UTF-8/GBK/ASCII/Latin-1 编码与 HEX 收发显示；UTF-8 模式下自动无损兼容 GBK 中文日志，遇到非文本/波特率错帧二进制流自动转为可读 HEX 安全展示并给出诊断提示
 - **定时发送指令（V2.0.1 WebView2 全面恢复）**：串口终端底部内置快捷定时发送条（间隔 ms / 次数 / RX·TX 实时字节统计）及可折叠「多指令定时队列」抽屉，支持**独立周期**与**顺序轮询**两种压测调度模式与配置持久化
-- **现代 WebView2 桌面架构与三套工作室主题（V2.0.2）**：基于 `pywebview` 原生调用 Windows 11 内置 Edge WebView2，采用「白瓷建筑感外壳 × 黑曜石精密终端舞台」高对比视觉语言，顶部支持一键实时热切换 **`Apple` / `Claude` / `Obsidian`** 三套主题与 **GitHub 仓库快捷跳转按钮**，应用图标采用内嵌 Base64 注入确保单文件 EXE 零破图
+- **现代 WebView2 桌面架构与三套工作室主题（V2.0.3）**：基于 `pywebview` 原生调用 Windows 11 内置 Edge WebView2，采用「白瓷建筑感外壳 × 黑曜石精密终端舞台」高对比视觉语言，顶部支持一键实时热切换 **`Apple` / `Claude` / `Obsidian`** 三套主题与 **GitHub 仓库快捷跳转按钮**，应用图标采用内嵌 Base64 注入确保单文件 EXE 零破图
+- **高频效率增强（V2.0.3 新增）**：支持任务场景预设（一键保存/切换命令、目录、轮次、词条与异常规则）、命令历史联想与终端 `STDIN / TX` 输入 `↑ / ↓` 历史回溯；终端内 `Ctrl+F` 搜索（保留上下文高亮与跳转）及非法正则错误提示；顶栏 Tab 显示后台模式运行/暂停/异常状态点与未读异常角标；词条监控支持 `.*` 正则开关、回车添加、均值显示、行内编辑、串口词条持久化及 120 点放大 SVG 趋势分析弹窗
 - **1 GB 大日志分段储存（V1.0.4 新增）**：脚本压测与串口终端各自独立享有 1 GB（可配置）分段环形日志存储，默认不限行数、超限时按大小自动滚动淘汰并支持流式导出
 - 词条实时包含 / 排除过滤与视图快捷切换
 - 右上角异常自动保留区（支持双击定位到主终端对应行）
@@ -43,15 +44,16 @@ StressTerm 专为嵌入式联调、App 自动化压测（如 ADB/UiAutomator 稳
 
 - 可在运行前或运行中动态添加监控词条（普通关键字或带捕获组的正则表达式）
 - 添加普通关键字（如 `latency`、`qps`、`平均进入`）时，自动提取词条后的数值（兼容 `=`、`:` 或空格分隔）
-- 实时统计每个词条的：**当前值、命中次数、最小值 / 最大值 / 均值**
-- 支持配置告警阈值（如 `>150`、`<=10`、`!=0`），超限时自动标红提示
-- 支持从左侧主终端划词右键直接「添加到词条监控」，也支持双击监控行快速过滤相关日志
+- 实时统计每个词条的：**当前值、命中次数、最小值 / 均值 / 最大值**，并支持切换 `.*` 正则开关与回车快速添加（自动校验正则合法性）
+- 支持配置告警阈值（如 `>150`、`<=10`、`!=0`），超限时自动标红提示；支持**行内编辑**名称/表达式/阈值且保留历史统计并实时重算告警状态
+- 点击趋势微折线图可打开 **120 点放大 SVG 趋势分析弹窗**（展示统计汇总、阈值红色虚线、采样点悬停读数，并支持一键在终端过滤该词条）；脚本与串口模式监控词条均自动持久化
 
 ### 词条过滤与终端交互
 
-- 支持实时**包含过滤**与**排除过滤**（例如排除高频 `[DEBUG]` / `heartbeat` 心跳），支持正则表达式与忽略大小写
-- 顶部提供分段视图切换：**全部日志 / 仅看异常 / 仅看监控**；过滤仅作用于视图层，不会丢弃底层日志缓冲区
-- 支持「自动滚屏」开关、行号与实时储存占用统计（如 `储存 0 B / 1.00 GB`）、选中文本右键复制或快捷过滤，以及底部 `STDIN ›` 向运行中的交互脚本发送输入
+- 支持实时**包含过滤**与**排除过滤**（例如排除高频 `[DEBUG]` / `heartbeat` 心跳），支持正则表达式（非法正则自动标红提示）与匹配片段轻量高亮
+- 支持终端内 **`Ctrl+F` 搜索**（保留完整上下文，高亮所有命中项并支持 `Enter / Shift+Enter` 上下跳转与自动暂停滚屏）
+- 顶部模式切换 Tab 内置**后台运行状态点与异常计数角标**；任务栏提供命令历史联想与**场景预设（Profile）**一键保存/切换
+- 顶部提供分段视图切换：**全部日志 / 仅看异常 / 仅看监控**；底部 `STDIN ›` / `TX ›` 输入框支持 `↑ / ↓` 历史命令回溯并保留未发送草稿
 
 ### 退出自动暂停与断点续跑
 
@@ -91,25 +93,25 @@ StressTerm/
 │   ├── github-icon.svg      # 设置窗口 GitHub 矢量图标
 │   └── screenshot-main.png  # 主界面预览截图
 ├── stressterm/
-│   ├── __init__.py          # 版本信息（V2.0.2）
+│   ├── __init__.py          # 版本信息（V2.0.3）
 │   ├── engine.py            # 日志引擎、异常检测、词条监控、过滤与进程流控制
 │   ├── proc_utils.py        # Windows 进程树挂起、恢复、句柄保活与终止工具
 │   ├── serial_utils.py      # 零依赖 Win32 串口驱动、智能防乱码解码、枚举与定时调度器
 │   ├── themes.py            # Apple / Claude / Obsidian 多主题色板定义
-│   ├── web_app.py           # V2.0.2 原生 WebView2 桌面端与引擎桥接层
+│   ├── web_app.py           # V2.0.3 原生 WebView2 桌面端与引擎桥接层
 │   ├── web_ui/
-│   │   └── index.html       # V2.0.2 现代 Apple / Claude / Obsidian 前端界面
+│   │   └── index.html       # V2.0.3 现代 Apple / Claude / Obsidian 前端界面
 │   └── ui.py                # 经典 Tkinter 桌面界面（支持 --legacy-tk 回退）
 └── tests/
     ├── test_engine.py       # 核心引擎、进程挂起续跑与 UI 冒烟测试
     ├── test_serial.py       # 串口收发、HEX 编解码、定时调度与 UI 集成测试
     ├── test_themes.py       # 多主题切换与配置持久化测试
-    └── test_web_bridge.py   # V2.0.2 WebView2 桥接层端到端测试
+    └── test_web_bridge.py   # V2.0.3 WebView2 桥接层端到端测试
 ```
 
 ## 本地运行
 
-环境要求：Python 3.10+（推荐 Python 3.12+ / 3.15），安装 `pywebview` 即可运行 V2.0.2 现代 WebView2 桌面端（Windows 10/11 已内置 Edge WebView2）：
+环境要求：Python 3.10+（推荐 Python 3.12+ / 3.15），安装 `pywebview` 即可运行 V2.0.3 现代 WebView2 桌面端（Windows 10/11 已内置 Edge WebView2）：
 
 ```bash
 pip install pywebview
@@ -155,7 +157,7 @@ build_exe.bat
 
 程序会在同级目录自动读写配置与断点文件：
 
-- `stressterm_config.json`：命令历史、工作目录、异常规则、自定义词条、过滤条件、日志储存上限（`max_log_size_mb` / `max_log_entries`）与个人设置
+- `stressterm_config.json`：命令历史、任务场景预设（`task_profiles`）、工作目录、异常规则、脚本/串口自定义词条、过滤条件、日志储存上限（`max_log_size_mb` / `max_log_entries`）与个人设置
 - `serial_logs/`：关闭串口时自动保存的历史串口日志目录（可通过设置自定义路径）
 - `stressterm_session.json` & `.stressterm_session/`：暂停断点会话快照、输出流缓存与分段日志临时存储（正常停止或关闭应用时自动清理）
 

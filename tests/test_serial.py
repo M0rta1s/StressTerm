@@ -84,8 +84,8 @@ class MockLoopbackTransport:
 
 
 class TestSerialHelpers(unittest.TestCase):
-    def test_version_is_2_0_2(self) -> None:
-        self.assertEqual(__version__, "2.0.2")
+    def test_version_is_2_0_3(self) -> None:
+        self.assertEqual(__version__, "2.0.3")
 
     def test_hex_parse_and_format(self) -> None:
         self.assertEqual(parse_hex_bytes("AA 55 01 0d"), b"\xaa\x55\x01\x0d")
@@ -272,7 +272,7 @@ class TestSerialUiIntegration(unittest.TestCase):
                 self.assertTrue(os.path.exists(cfg_path))
                 with open(cfg_path, "r", encoding="utf-8") as f:
                     saved = json.load(f)
-                self.assertEqual(saved["version"], "2.0.2")
+                self.assertEqual(saved["version"], "2.0.3")
                 self.assertEqual(saved["active_mode"], "serial")
                 self.assertEqual(saved["serial"]["port"], "COM11")
                 self.assertEqual(len(saved["serial"]["scheduled_commands"]), 1)
