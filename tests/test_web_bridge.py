@@ -55,8 +55,8 @@ class _MockSerialTransport:
 
 
 class TestWebBridge(unittest.TestCase):
-    def test_version_is_2_0_3(self) -> None:
-        self.assertEqual(__version__, "2.0.3")
+    def test_version_is_2_0_4(self) -> None:
+        self.assertEqual(__version__, "2.0.4")
 
     def test_serial_open_send_line_endings_and_close(self) -> None:
         mock = _MockSerialTransport()
@@ -516,6 +516,79 @@ class TestWebBridge(unittest.TestCase):
             try:
                 ser_watches = bridge2.get_init_state()["serial"]["watches"]
                 self.assertTrue(any(w["pattern"] == "bat_mv" and w["threshold"] == "<3500" for w in ser_watches))
+            finally:
+                bridge2.shutdown()
+
+
+    def test_desktop_notifications_triggers_and_persistence(self) -> None:
+        import os
+        from stressterm.notify_utils import DesktopNotifier, NotificationConfig
+
+        now = [500.0]
+        events: list[tuple[str, str, str]] = []
+
+        def fake_backend(title: str, msg: str, sev: str) -> bool:
+            events.append((title, msg, sev))
+            return True
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = os.path.join(tmpdir, "config.json")
+            notifier = DesktopNotifier(
+                config=NotificationConfig(min_task_duration_sec=30, cooldown_sec=15.0),
+                backend=fake_backend,
+                clock=lambda: now[0],
+            )
+            bridge = StressTermWebBridge(config_path=cfg_path, session_dir=tmpdir, notifier=notifier)
+            try:
+                # Severe anomaly triggers popup; routine TIMEOUT does not
+                bridge._on_engine_event("script", {"type": "line", "stream": "stdout", "text": "pm_request_sniff timeout:1"})
+                self.assertEqual(len(events), 0)
+                bridge._on_engine_event("script", {"type": "line", "stream": "stderr", "text": "ERROR: device crashed"})
+                self.assertEqual(len(events), 1)
+                self.assertEqual(events[-1][2], "error")
+
+                # Duplicate severe anomaly within cooldown is suppressed
+                now[0] += 3.0
+                bridge._on_engine_event("script", {"type": "line", "stream": "stderr", "text": "ERROR: repeat crash"})
+                self.assertEqual(len(events), 1)
+
+                # Long task finish triggers popup (>= 30s), manual stop does not
+                ws_s = bridge._workspaces["script"]
+                ws_s.elapsed_offset = 45.0
+                ws_s.started_at = 0.0
+                bridge._on_engine_event("script", {"type": "finished", "stopped": True})
+                self.assertEqual(len(events), 1)
+
+                ws_s.elapsed_offset = 45.0
+                bridge._on_engine_event("script", {"type": "finished", "stopped": False})
+                self.assertEqual(len(events), 2)
+                self.assertIn("已完成", events[-1][0])
+
+                # Unexpected serial disconnect triggers popup; normal close does not
+                bridge.serial_port = "COM9 - CH343"
+                bridge._on_engine_event("serial", {"type": "serial_closed", "unexpected": False})
+                self.assertEqual(len(events), 2)
+
+                bridge._on_engine_event("serial", {"type": "serial_closed", "unexpected": True})
+                self.assertEqual(len(events), 3)
+                self.assertIn("COM9", events[-1][1])
+
+                # Update notification settings & test_notification API
+                upd = bridge.update_notification_settings({"enabled": True, "min_task_duration_sec": 60, "cooldown_sec": 20})
+                self.assertTrue(upd["ok"])
+                self.assertEqual(upd["notifications"]["min_task_duration_sec"], 60)
+                self.assertTrue(bridge.test_notification()["ok"])
+                self.assertEqual(len(events), 4)
+            finally:
+                bridge.shutdown()
+
+            # Reload bridge and verify notification settings persisted
+            notifier2 = DesktopNotifier(backend=fake_backend)
+            bridge2 = StressTermWebBridge(config_path=cfg_path, session_dir=tmpdir, notifier=notifier2)
+            try:
+                init = bridge2.get_init_state()
+                self.assertEqual(init["notifications"]["min_task_duration_sec"], 60)
+                self.assertEqual(init["notifications"]["cooldown_sec"], 20.0)
             finally:
                 bridge2.shutdown()
 

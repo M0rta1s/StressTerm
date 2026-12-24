@@ -195,7 +195,7 @@ def default_anomaly_rules() -> list[AnomalyRule]:
         AnomalyRule("EXCEPTION", r"\b(Exception|Traceback \(most recent call last\)|AssertionError|TimeoutError)\b", True, True, True),
         AnomalyRule("TIMEOUT", r"\b(TIMEOUT|TIMED?\s*OUT|ERR_[A-Z0-9_]+)\b", True, True, True),
         AnomalyRule("CRASH", r"\b(Segmentation fault|core dumped|killed|abort(?:ed)?)\b", True, True, True),
-        AnomalyRule("致命/异常", r"\[(?:致命|跳过)\]|(?<!无)(?:致命|异常)", True, True, True),
+        AnomalyRule("致命/异常", r"^(?!.*\bCrash\s+0\s*\|\s*ANR\s+0\b).*(?:\[(?:致命|跳过)\]|(?<!无)(?:致命|异常)(?!\s*0\b)|\b(?:Crash|ANR)\s+[1-9]\d*\b)", True, True, True),
     ]
 
 

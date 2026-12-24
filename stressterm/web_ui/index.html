@@ -1133,6 +1133,39 @@
   }
   .studio-toast.show { opacity: 1; transform: translateY(0); }
   .studio-toast.err { border-color: var(--red); color: var(--red); }
+  .notify-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .notify-dot.off { background: var(--text-3); opacity: 0.45; }
+  .notify-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+  }
+  .notify-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .notify-sub {
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
 
   .hidden { display: none !important; }
 </style>
@@ -1146,7 +1179,7 @@
         <div class="brand">
           <img id="brandIcon" class="brand-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e293b'/%3E%3Cstop offset='100%25' stop-color='%230b0f17'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M17 22l12 10-12 10' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='33' y1='42' x2='48' y2='42' stroke='%23e2e8f0' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" alt="StressTerm" />
           <span class="brand-name">StressTerm</span>
-          <span class="brand-ver" id="verText">v2.0.3</span>
+          <span class="brand-ver" id="verText">v2.0.4</span>
         </div>
         <div class="segmented" id="modeSeg">
           <button data-mode="script" class="active">
@@ -1172,6 +1205,11 @@
           <button data-theme="claude">Claude</button>
           <button data-theme="obsidian">Obsidian</button>
         </div>
+        <button class="btn btn-ghost btn-sm" id="btnNotify" title="系统弹窗通知设置（长任务完成 / 严重异常 / 串口意外断开）">
+          <span class="notify-dot" id="notifyBtnDot"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          通知
+        </button>
         <button class="btn btn-ghost btn-sm" id="btnExport">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           导出报告
@@ -1503,6 +1541,55 @@
   </div>
 </div>
 
+<!-- Desktop Notification Settings Modal -->
+<div class="modal-backdrop hidden" id="notifyModal">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <div class="modal-title">系统弹窗通知设置</div>
+      <button class="btn btn-ghost btn-sm" id="btnNotifyModalClose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="notify-row">
+        <div>
+          <label><input type="checkbox" id="notifEnabled" checked /> 启用 Windows 系统弹窗通知</label>
+          <div class="notify-sub">后台无人值守压测或串口挂机时，通过系统原生通知中心提醒</div>
+        </div>
+      </div>
+      <div class="notify-row">
+        <div>
+          <label><input type="checkbox" id="notifTaskDone" checked /> 长任务完成后弹窗</label>
+          <div class="notify-sub">达到设定最短耗时后，脚本正常跑完自动弹窗汇总</div>
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
+          <input id="notifMinDur" type="number" min="0" max="86400" value="30" class="input sm mono" style="width:64px;text-align:center;" title="最短任务耗时（秒），0 表示每次完成都弹窗" />
+          <span style="font-size:11.5px;color:var(--text-3);">秒</span>
+        </div>
+      </div>
+      <div class="notify-row">
+        <div>
+          <label><input type="checkbox" id="notifSevereAnom" checked /> 命中严重异常时弹窗</label>
+          <div class="notify-sub">CRASH / ERROR / EXCEPTION / EXIT_CODE / 致命异常（带防刷屏冷却）</div>
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
+          <input id="notifCooldown" type="number" min="0" max="3600" value="15" class="input sm mono" style="width:64px;text-align:center;" title="同类异常弹窗最小冷却间隔（秒）" />
+          <span style="font-size:11.5px;color:var(--text-3);">秒</span>
+        </div>
+      </div>
+      <div class="notify-row">
+        <div>
+          <label><input type="checkbox" id="notifSerialDisc" checked /> 串口意外断开时弹窗</label>
+          <div class="notify-sub">USB 掉线、板卡断电或设备异常拔出时即时提醒</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-tonal btn-sm" id="btnNotifyTest" style="margin-right:auto;">测试弹窗</button>
+      <button class="btn btn-ghost btn-sm" id="btnNotifyCancel">取消</button>
+      <button class="btn btn-primary btn-sm" id="btnNotifySave">保存设置</button>
+    </div>
+  </div>
+</div>
+
 <div class="studio-toast" id="studioToast"></div>
 
 <script>
@@ -1525,6 +1612,7 @@ const state = {
   dockDraft: { script: "", serial: "" },
   editWatchIdx: -1,
   trendWatchIdx: -1,
+  notifications: { enabled: true, on_task_done: true, min_task_duration_sec: 30, on_severe_anomaly: true, on_serial_disconnect: true, cooldown_sec: 15 },
   schedDrawerOpen: false,
   scheduler: { running: false, source: "", mode: "independent", seq_rounds: 0, total_sent: 0, rx_bytes: 0, tx_bytes: 0, tasks: [] },
   _lastSchedSig: "",
@@ -2628,10 +2716,63 @@ $("btnTrendFilter").addEventListener("click", () => {
   closeWatchTrend();
   renderLogsFull();
 });
+function syncNotifyIndicator() {
+  const dot = $("notifyBtnDot");
+  if (dot) dot.classList.toggle("off", !state.notifications.enabled);
+}
+function openNotifyModal() {
+  const n = state.notifications;
+  $("notifEnabled").checked = !!n.enabled;
+  $("notifTaskDone").checked = !!n.on_task_done;
+  $("notifMinDur").value = String(n.min_task_duration_sec ?? 30);
+  $("notifSevereAnom").checked = !!n.on_severe_anomaly;
+  $("notifCooldown").value = String(n.cooldown_sec ?? 15);
+  $("notifSerialDisc").checked = !!n.on_serial_disconnect;
+  $("notifyModal").classList.remove("hidden");
+}
+function closeNotifyModal() {
+  $("notifyModal").classList.add("hidden");
+}
+$("btnNotify").addEventListener("click", openNotifyModal);
+$("btnNotifyModalClose").addEventListener("click", closeNotifyModal);
+$("btnNotifyCancel").addEventListener("click", closeNotifyModal);
+$("btnNotifyTest").addEventListener("click", async () => {
+  const a = api();
+  if (a && a.test_notification) {
+    const res = await a.test_notification();
+    showToast(res && res.ok ? "已发送 Windows 系统弹窗测试" : "当前环境不支持原生系统弹窗", !(res && res.ok));
+  } else {
+    showToast("预览模式下未连接系统通知引擎");
+  }
+});
+$("btnNotifySave").addEventListener("click", async () => {
+  const payload = {
+    enabled: $("notifEnabled").checked,
+    on_task_done: $("notifTaskDone").checked,
+    min_task_duration_sec: Math.max(0, parseInt($("notifMinDur").value || "30", 10) || 0),
+    on_severe_anomaly: $("notifSevereAnom").checked,
+    cooldown_sec: Math.max(0, parseFloat($("notifCooldown").value || "15") || 0),
+    on_serial_disconnect: $("notifSerialDisc").checked,
+  };
+  const a = api();
+  if (a && a.update_notification_settings) {
+    const res = await a.update_notification_settings(payload);
+    if (res && res.ok && res.notifications) {
+      state.notifications = res.notifications;
+    }
+  } else {
+    state.notifications = payload;
+  }
+  syncNotifyIndicator();
+  closeNotifyModal();
+  showToast("系统弹窗通知设置已保存");
+});
+
 for (const [bgId, closeFn] of [
   ["profileModal", closeProfileModal],
   ["watchEditModal", closeWatchEdit],
   ["watchTrendModal", closeWatchTrend],
+  ["notifyModal", closeNotifyModal],
 ]) {
   $(bgId).addEventListener("click", e => { if (e.target === $(bgId)) closeFn(); });
 }
@@ -2797,6 +2938,7 @@ window.addEventListener("keydown", e => {
     if (!$("profileModal").classList.contains("hidden")) closeProfileModal();
     else if (!$("watchEditModal").classList.contains("hidden")) closeWatchEdit();
     else if (!$("watchTrendModal").classList.contains("hidden")) closeWatchTrend();
+    else if (!$("notifyModal").classList.contains("hidden")) closeNotifyModal();
     else if (state.findOpen) closeFindBar();
   }
 });
@@ -2975,6 +3117,10 @@ async function bootPyWebView() {
   state.taskProfiles = Array.isArray(init.task_profiles) ? init.task_profiles : [];
   renderCommandHistory();
   renderProfiles();
+  if (init.notifications && typeof init.notifications === "object") {
+    state.notifications = Object.assign({}, state.notifications, init.notifications);
+  }
+  syncNotifyIndicator();
   populatePorts(init.serial_ports, init.serial_port);
   const targetBaud = String(init.serial_baud || 115200);
   const baudList = init.baudrates.map(b => String(b));

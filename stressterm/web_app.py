@@ -37,6 +37,7 @@ from stressterm.engine import (
     parse_progress,
     strip_ansi,
 )
+from stressterm.notify_utils import DesktopNotifier, NotificationConfig
 from stressterm.serial_utils import (
     COMMON_BAUDRATES,
     CommandScheduler,
@@ -123,6 +124,7 @@ class StressTermWebBridge:
         initial_theme: str = "",
         config_path: Optional[str] = DEFAULT_CONFIG_FILE,
         session_dir: str = DEFAULT_SESSION_DIR,
+        notifier: Optional[DesktopNotifier] = None,
     ) -> None:
         self._lock = threading.RLock()
         self._window: Any = None
@@ -161,6 +163,7 @@ class StressTermWebBridge:
         self._sched_mode = "independent"
         self._sched_seq_rounds = 0
         self._brand_icon_uri = _load_brand_icon_data_uri()
+        self.notifier = notifier or DesktopNotifier(icon_path=_resource_path(os.path.join("assets", "stressterm.ico")))
 
         tag = f"web_{os.getpid()}_{id(self)}"
         max_bytes = self.max_log_size_mb * 1024 * 1024
@@ -379,6 +382,8 @@ class StressTermWebBridge:
                     for w in s_rules:
                         w.compile()
                     self._workspaces["serial"].watch_rules = s_rules
+            if isinstance(data.get("notifications"), dict):
+                self.notifier.update_config(data["notifications"])
         except Exception:
             pass
 
@@ -398,6 +403,7 @@ class StressTermWebBridge:
                 "command_history": list(self.command_history[: self.MAX_CMD_HISTORY]),
                 "task_profiles": list(self.task_profiles),
                 "max_log_size_mb": self.max_log_size_mb,
+                "notifications": self.notifier.config.to_dict(),
                 "anomaly_rules": [r.to_dict() for r in ws_s.anomaly_detector.rules],
                 "watch_rules": [w.to_dict() for w in ws_s.watch_rules],
                 "serial": {
@@ -503,15 +509,22 @@ class StressTermWebBridge:
             if len(ws.pending_logs) >= self.MAX_PENDING_LOGS:
                 ws.pending_logs.popleft()
             ws.pending_logs.append(ser)
+            should_notify_anom = False
             if is_anom:
                 ws.anomaly_entries.append(entry)
                 if len(ws.pending_anomalies) >= 2000:
                     ws.pending_anomalies.popleft()
                 ws.pending_anomalies.append(ser)
+                if stream != "system" or force_anomaly == "EXIT_CODE":
+                    should_notify_anom = True
         self._notify_dirty()
+        if should_notify_anom:
+            self.notifier.notify_severe_anomaly(mode, rule_name, line_no, clean)
 
     def _on_engine_event(self, mode: str, ev: dict[str, Any]) -> None:
         kind = ev.get("type", "")
+        notify_finished: Optional[tuple[float, str, int, int, str]] = None
+        notify_serial_disc: Optional[str] = None
         with self._lock:
             ws = self._workspaces[mode]
             if kind == "line":
@@ -562,6 +575,9 @@ class StressTermWebBridge:
                 else:
                     ws.progress_detail = "执行完成" if ws.repeat_total <= 1 else f"全部 {ws.repeat_total} 轮执行完成"
                 self._append_line(mode, "system", ws.progress_detail)
+                if not stopped:
+                    elapsed_fmt = format_duration(ws.elapsed_offset).split(".")[0]
+                    notify_finished = (ws.elapsed_offset, elapsed_fmt, ws.repeat_total, len(ws.anomaly_entries), self.command)
             elif kind == "error":
                 ws.status = "error"
                 self._append_line(mode, "stderr", str(ev.get("message", "执行出错")), force_anomaly="ERROR")
@@ -585,6 +601,8 @@ class StressTermWebBridge:
                 ws.progress_detail = "串口连接异常断开" if unexpected else "串口已关闭"
                 if not unexpected:
                     self._append_line(mode, "system", ws.progress_detail)
+                else:
+                    notify_serial_disc = extract_port_device(self.serial_port) or self.serial_port
             elif kind == "serial_garbled_hint":
                 self._append_line(mode, "system", str(ev.get("message", "")))
             elif kind == "serial_error":
@@ -597,6 +615,10 @@ class StressTermWebBridge:
                 self._sched_source = ""
                 self._append_line(mode, "system", f"定时发送已停止（累计发送 {ev.get('total_sent', 0)} 次）")
         self._notify_dirty()
+        if notify_finished is not None:
+            self.notifier.notify_task_finished(*notify_finished)
+        if notify_serial_disc is not None:
+            self.notifier.notify_serial_disconnected(notify_serial_disc)
 
     def _scheduled_send_cb(self, payload: bytes, label: str) -> bool:
         return self.serial_runner.send_bytes(payload, display_label=label)
@@ -648,6 +670,7 @@ class StressTermWebBridge:
                 "command_history": list(self.command_history),
                 "task_profiles": list(self.task_profiles),
                 "max_log_size_mb": self.max_log_size_mb,
+                "notifications": self.notifier.config.to_dict(),
                 "serial_port": self.serial_port or (ports[0] if ports else ""),
                 "serial_baud": self.serial_baud,
                 "serial_encoding": self.serial_encoding,
@@ -823,6 +846,16 @@ class StressTermWebBridge:
             return {"ok": True, "url": GITHUB_REPO_URL}
         except Exception as exc:
             return {"ok": False, "url": GITHUB_REPO_URL, "error": str(exc)}
+
+    def update_notification_settings(self, settings: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            cfg = self.notifier.update_config(settings if isinstance(settings, dict) else {})
+            self._save_config()
+            return {"ok": True, "notifications": cfg.to_dict()}
+
+    def test_notification(self) -> dict[str, Any]:
+        ok = self.notifier.send_test()
+        return {"ok": bool(ok)}
 
     def _record_command_history(self, cmd: str) -> None:
         c = cmd.strip()
@@ -1388,6 +1421,7 @@ class StressTermWebBridge:
 
     def shutdown(self) -> None:
         self.stop_push_stream()
+        self.notifier.shutdown()
         self._window = None
         self._save_config()
         try:
