@@ -183,6 +183,8 @@ class AnomalyRule:
         pat = str(data.get("pattern", ""))
         if name == "TIMEOUT" and pat == r"\b(TIMEOUT|TIMED?\s*OUT|ERR_[A-Z0-9_]+)\b":
             pat = r"\b(TIMEOUT(?!\s*[:=]\s*\d)|TIMED?\s+OUT|ERR_[A-Z0-9_]+)\b"
+        elif name == "ERROR" and pat == r"\b(ERROR|CRITICAL|FATAL|PANIC|FAIL(?:ED)?)\b":
+            pat = r"\b(ERROR(?!\s*(?:code\s*)?[:=]?\s*0\b)|CRITICAL|FATAL|PANIC|FAIL(?:ED)?(?!\s*[:=]\s*0\b))\b"
         return cls(
             name=name,
             pattern=pat,
@@ -195,7 +197,7 @@ class AnomalyRule:
 def default_anomaly_rules() -> list[AnomalyRule]:
     """Return sensible default rules for stress-testing scripts."""
     return [
-        AnomalyRule("ERROR", r"\b(ERROR|CRITICAL|FATAL|PANIC|FAIL(?:ED)?)\b", True, True, True),
+        AnomalyRule("ERROR", r"\b(ERROR(?!\s*(?:code\s*)?[:=]?\s*0\b)|CRITICAL|FATAL|PANIC|FAIL(?:ED)?(?!\s*[:=]\s*0\b))\b", True, True, True),
         AnomalyRule("EXCEPTION", r"\b(Exception|Traceback \(most recent call last\)|AssertionError|TimeoutError)\b", True, True, True),
         AnomalyRule("TIMEOUT", r"\b(TIMEOUT(?!\s*[:=]\s*\d)|TIMED?\s+OUT|ERR_[A-Z0-9_]+)\b", True, True, True),
         AnomalyRule("CRASH", r"\b(Segmentation fault|core dumped|killed|abort(?:ed)?)\b", True, True, True),

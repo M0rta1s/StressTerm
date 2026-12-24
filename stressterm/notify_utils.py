@@ -24,7 +24,6 @@ SEVERE_ANOMALY_RULES: frozenset[str] = frozenset(
     {
         "CRASH",
         "EXIT_CODE",
-        "ERROR",
         "EXCEPTION",
         "FATAL",
         "CRITICAL",
@@ -35,7 +34,7 @@ SEVERE_ANOMALY_RULES: frozenset[str] = frozenset(
 )
 
 _SEVERE_TEXT_RE = re.compile(
-    r"\b(CRITICAL|FATAL|PANIC|Segmentation fault|core dumped|Traceback \(most recent call last\))\b|致命",
+    r"\b(CRITICAL|FATAL|PANIC|CRASH|ANR|Segmentation fault|core dumped|Traceback \(most recent call last\))\b|致命",
     re.IGNORECASE,
 )
 
@@ -55,6 +54,8 @@ class NotificationConfig:
     """User-configurable desktop popup notification settings."""
 
     enabled: bool = True
+    notify_script: bool = True
+    notify_serial: bool = True
     on_task_done: bool = True
     min_task_duration_sec: int = 30
     on_severe_anomaly: bool = True
@@ -64,6 +65,8 @@ class NotificationConfig:
     def to_dict(self) -> dict[str, Any]:
         return {
             "enabled": bool(self.enabled),
+            "notify_script": bool(self.notify_script),
+            "notify_serial": bool(self.notify_serial),
             "on_task_done": bool(self.on_task_done),
             "min_task_duration_sec": max(0, int(self.min_task_duration_sec)),
             "on_severe_anomaly": bool(self.on_severe_anomaly),
@@ -85,6 +88,8 @@ class NotificationConfig:
             cooldown = 15.0
         return cls(
             enabled=bool(data.get("enabled", True)),
+            notify_script=bool(data.get("notify_script", True)),
+            notify_serial=bool(data.get("notify_serial", True)),
             on_task_done=bool(data.get("on_task_done", True)),
             min_task_duration_sec=min_dur,
             on_severe_anomaly=bool(data.get("on_severe_anomaly", True)),
@@ -398,7 +403,7 @@ class DesktopNotifier:
     ) -> bool:
         with self._lock:
             cfg = self.config
-            if not cfg.enabled or not cfg.on_task_done:
+            if not cfg.enabled or not cfg.notify_script or not cfg.on_task_done:
                 return False
             if elapsed_sec < cfg.min_task_duration_sec:
                 return False
@@ -414,7 +419,8 @@ class DesktopNotifier:
             return False
         with self._lock:
             cfg = self.config
-            if not cfg.enabled or not cfg.on_severe_anomaly:
+            mode_allowed = cfg.notify_serial if mode == "serial" else cfg.notify_script
+            if not cfg.enabled or not mode_allowed or not cfg.on_severe_anomaly:
                 return False
         mode_label = "串口" if mode == "serial" else "脚本"
         title = f"StressTerm · 严重异常 [{rule_name}]"
@@ -430,7 +436,7 @@ class DesktopNotifier:
     def notify_serial_disconnected(self, port: str) -> bool:
         with self._lock:
             cfg = self.config
-            if not cfg.enabled or not cfg.on_serial_disconnect:
+            if not cfg.enabled or not cfg.notify_serial or not cfg.on_serial_disconnect:
                 return False
         port_label = port or "当前串口"
         title = "StressTerm · 串口意外断开"

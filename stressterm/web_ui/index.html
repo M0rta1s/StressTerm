@@ -1556,6 +1556,16 @@
         </div>
       </div>
       <div class="notify-row">
+        <div style="width:100%;">
+          <div style="font-size:11.5px;font-weight:600;color:var(--text-2);margin-bottom:6px;">通知来源（按需独立开关）</div>
+          <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+            <label><input type="checkbox" id="notifScript" checked /> 脚本终端通知</label>
+            <label><input type="checkbox" id="notifSerial" checked /> 串口终端通知</label>
+          </div>
+          <div class="notify-sub">可单独关闭串口或脚本弹窗，避免串口刷屏日志打扰</div>
+        </div>
+      </div>
+      <div class="notify-row">
         <div>
           <label><input type="checkbox" id="notifTaskDone" checked /> 长任务完成后弹窗</label>
           <div class="notify-sub">达到设定最短耗时后，脚本正常跑完自动弹窗汇总</div>
@@ -1568,7 +1578,7 @@
       <div class="notify-row">
         <div>
           <label><input type="checkbox" id="notifSevereAnom" checked /> 命中严重异常时弹窗</label>
-          <div class="notify-sub">CRASH / ERROR / EXCEPTION / EXIT_CODE / 致命异常（带防刷屏冷却）</div>
+          <div class="notify-sub">CRASH / EXCEPTION / EXIT_CODE / FATAL / CRITICAL / 致命异常（普通 error 不弹窗防刷屏）</div>
         </div>
         <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
           <input id="notifCooldown" type="number" min="0" max="3600" value="15" class="input sm mono" style="width:64px;text-align:center;" title="同类异常弹窗最小冷却间隔（秒）" />
@@ -1612,7 +1622,7 @@ const state = {
   dockDraft: { script: "", serial: "" },
   editWatchIdx: -1,
   trendWatchIdx: -1,
-  notifications: { enabled: true, on_task_done: true, min_task_duration_sec: 30, on_severe_anomaly: true, on_serial_disconnect: true, cooldown_sec: 15 },
+  notifications: { enabled: true, notify_script: true, notify_serial: true, on_task_done: true, min_task_duration_sec: 30, on_severe_anomaly: true, on_serial_disconnect: true, cooldown_sec: 15 },
   schedDrawerOpen: false,
   scheduler: { running: false, source: "", mode: "independent", seq_rounds: 0, total_sent: 0, rx_bytes: 0, tx_bytes: 0, tasks: [] },
   _lastSchedSig: "",
@@ -2717,12 +2727,26 @@ $("btnTrendFilter").addEventListener("click", () => {
   renderLogsFull();
 });
 function syncNotifyIndicator() {
+  const n = state.notifications;
+  const active = !!n.enabled && (!!n.notify_script || !!n.notify_serial);
   const dot = $("notifyBtnDot");
-  if (dot) dot.classList.toggle("off", !state.notifications.enabled);
+  if (dot) dot.classList.toggle("off", !active);
+  const btn = $("btnNotify");
+  if (btn) {
+    if (!n.enabled) {
+      btn.title = "系统弹窗通知：已关闭";
+    } else {
+      const s = n.notify_script ? "开" : "关";
+      const ser = n.notify_serial ? "开" : "关";
+      btn.title = `系统弹窗通知（脚本终端:${s} / 串口终端:${ser}）`;
+    }
+  }
 }
 function openNotifyModal() {
   const n = state.notifications;
   $("notifEnabled").checked = !!n.enabled;
+  $("notifScript").checked = n.notify_script !== false;
+  $("notifSerial").checked = n.notify_serial !== false;
   $("notifTaskDone").checked = !!n.on_task_done;
   $("notifMinDur").value = String(n.min_task_duration_sec ?? 30);
   $("notifSevereAnom").checked = !!n.on_severe_anomaly;
@@ -2748,6 +2772,8 @@ $("btnNotifyTest").addEventListener("click", async () => {
 $("btnNotifySave").addEventListener("click", async () => {
   const payload = {
     enabled: $("notifEnabled").checked,
+    notify_script: $("notifScript").checked,
+    notify_serial: $("notifSerial").checked,
     on_task_done: $("notifTaskDone").checked,
     min_task_duration_sec: Math.max(0, parseInt($("notifMinDur").value || "30", 10) || 0),
     on_severe_anomaly: $("notifSevereAnom").checked,

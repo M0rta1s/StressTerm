@@ -540,16 +540,20 @@ class TestWebBridge(unittest.TestCase):
             )
             bridge = StressTermWebBridge(config_path=cfg_path, session_dir=tmpdir, notifier=notifier)
             try:
-                # Severe anomaly triggers popup; routine TIMEOUT does not
-                bridge._on_engine_event("script", {"type": "line", "stream": "stdout", "text": "pm_request_sniff timeout:1"})
+                # Routine firmware ERROR / TIMEOUT must not spam desktop popups
+                bridge._on_engine_event("serial", {"type": "line", "stream": "stdout", "text": "pm_request_sniff timeout:1"})
+                bridge._on_engine_event("serial", {"type": "line", "stream": "stdout", "text": "E [MO_SPP] : SPP read error/EOF: -4095"})
+                bridge._on_engine_event("serial", {"type": "line", "stream": "stdout", "text": "Delete advertiser error code 0"})
                 self.assertEqual(len(events), 0)
-                bridge._on_engine_event("script", {"type": "line", "stream": "stderr", "text": "ERROR: device crashed"})
+
+                # Severe anomaly (FATAL/CRASH) triggers popup
+                bridge._on_engine_event("script", {"type": "line", "stream": "stderr", "text": "FATAL: device crashed"})
                 self.assertEqual(len(events), 1)
                 self.assertEqual(events[-1][2], "error")
 
                 # Duplicate severe anomaly within cooldown is suppressed
                 now[0] += 3.0
-                bridge._on_engine_event("script", {"type": "line", "stream": "stderr", "text": "ERROR: repeat crash"})
+                bridge._on_engine_event("script", {"type": "line", "stream": "stderr", "text": "FATAL: repeat crash"})
                 self.assertEqual(len(events), 1)
 
                 # Long task finish triggers popup (>= 30s), manual stop does not
@@ -564,34 +568,43 @@ class TestWebBridge(unittest.TestCase):
                 self.assertEqual(len(events), 2)
                 self.assertIn("已完成", events[-1][0])
 
-                # Unexpected serial disconnect triggers popup; normal close does not
+                # Turning off serial notifications suppresses unexpected serial disconnect popup
                 bridge.serial_port = "COM9 - CH343"
-                bridge._on_engine_event("serial", {"type": "serial_closed", "unexpected": False})
+                bridge.update_notification_settings({"notify_serial": False, "notify_script": True})
+                bridge._on_engine_event("serial", {"type": "serial_closed", "unexpected": True})
                 self.assertEqual(len(events), 2)
 
+                # Re-enabling serial notifications fires popup on unexpected disconnect (not normal close)
+                bridge.update_notification_settings({"notify_serial": True, "notify_script": False})
+                bridge._on_engine_event("serial", {"type": "serial_closed", "unexpected": False})
+                self.assertEqual(len(events), 2)
                 bridge._on_engine_event("serial", {"type": "serial_closed", "unexpected": True})
                 self.assertEqual(len(events), 3)
                 self.assertIn("COM9", events[-1][1])
 
                 # Update notification settings & test_notification API
-                upd = bridge.update_notification_settings({"enabled": True, "min_task_duration_sec": 60, "cooldown_sec": 20})
+                upd = bridge.update_notification_settings(
+                    {"enabled": True, "notify_script": True, "notify_serial": False, "min_task_duration_sec": 60, "cooldown_sec": 20}
+                )
                 self.assertTrue(upd["ok"])
-                self.assertEqual(upd["notifications"]["min_task_duration_sec"], 60)
+                self.assertTrue(upd["notifications"]["notify_script"])
+                self.assertFalse(upd["notifications"]["notify_serial"])
                 self.assertTrue(bridge.test_notification()["ok"])
                 self.assertEqual(len(events), 4)
             finally:
                 bridge.shutdown()
 
-            # Reload bridge and verify notification settings persisted
+            # Reload bridge and verify notification mode toggles persisted
             notifier2 = DesktopNotifier(backend=fake_backend)
             bridge2 = StressTermWebBridge(config_path=cfg_path, session_dir=tmpdir, notifier=notifier2)
             try:
                 init = bridge2.get_init_state()
+                self.assertTrue(init["notifications"]["notify_script"])
+                self.assertFalse(init["notifications"]["notify_serial"])
                 self.assertEqual(init["notifications"]["min_task_duration_sec"], 60)
                 self.assertEqual(init["notifications"]["cooldown_sec"], 20.0)
             finally:
                 bridge2.shutdown()
-
 
 if __name__ == "__main__":
     unittest.main()
