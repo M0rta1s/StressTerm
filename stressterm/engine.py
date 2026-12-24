@@ -179,9 +179,13 @@ class AnomalyRule:
 
     @classmethod
     def from_dict(cls, data: dict) -> "AnomalyRule":
+        name = str(data.get("name", "Custom"))
+        pat = str(data.get("pattern", ""))
+        if name == "TIMEOUT" and pat == r"\b(TIMEOUT|TIMED?\s*OUT|ERR_[A-Z0-9_]+)\b":
+            pat = r"\b(TIMEOUT(?!\s*[:=]\s*\d)|TIMED?\s+OUT|ERR_[A-Z0-9_]+)\b"
         return cls(
-            name=str(data.get("name", "Custom")),
-            pattern=str(data.get("pattern", "")),
+            name=name,
+            pattern=pat,
             is_regex=bool(data.get("is_regex", True)),
             ignore_case=bool(data.get("ignore_case", True)),
             enabled=bool(data.get("enabled", True)),
@@ -193,7 +197,7 @@ def default_anomaly_rules() -> list[AnomalyRule]:
     return [
         AnomalyRule("ERROR", r"\b(ERROR|CRITICAL|FATAL|PANIC|FAIL(?:ED)?)\b", True, True, True),
         AnomalyRule("EXCEPTION", r"\b(Exception|Traceback \(most recent call last\)|AssertionError|TimeoutError)\b", True, True, True),
-        AnomalyRule("TIMEOUT", r"\b(TIMEOUT|TIMED?\s*OUT|ERR_[A-Z0-9_]+)\b", True, True, True),
+        AnomalyRule("TIMEOUT", r"\b(TIMEOUT(?!\s*[:=]\s*\d)|TIMED?\s+OUT|ERR_[A-Z0-9_]+)\b", True, True, True),
         AnomalyRule("CRASH", r"\b(Segmentation fault|core dumped|killed|abort(?:ed)?)\b", True, True, True),
         AnomalyRule("致命/异常", r"^(?!.*\bCrash\s+0\s*\|\s*ANR\s+0\b).*(?:\[(?:致命|跳过)\]|(?<!无)(?:致命|异常)(?!\s*0\b)|\b(?:Crash|ANR)\s+[1-9]\d*\b)", True, True, True),
     ]

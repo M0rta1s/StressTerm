@@ -58,6 +58,17 @@ class TestAnomalyDetector(unittest.TestCase):
         self.assertTrue(is_anom)
         self.assertEqual(rule, "TIMEOUT")
 
+        # Numeric parameter fields like timeout:1 / timeout=5000 must not false-positive
+        is_anom, _ = det.check(
+            "[ 1965.473800] [31] [ap] [393][pm_mgr]: pm_request_sniff, peer_addr:70:28:7D:A1:AF:A6, max:800, min:400, attempt:4, timeout:1"
+        )
+        self.assertFalse(is_anom)
+        is_anom, _ = det.check("init_uart: baud=115200, timeout=5000")
+        self.assertFalse(is_anom)
+        is_anom, rule = det.check("Connection timed out after 30s")
+        self.assertTrue(is_anom)
+        self.assertEqual(rule, "TIMEOUT")
+
         # Multi-line traceback tracking
         self.assertEqual(det.check("Traceback (most recent call last):"), (True, "TRACEBACK"))
         self.assertEqual(det.check('  File "x.py", line 1, in <module>'), (True, "TRACEBACK"))
