@@ -1167,6 +1167,297 @@
     margin-top: 2px;
   }
 
+  /* V3.0: Dual-Stream Stage & Causal Highlighting */
+  .dual-ctrl-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .dual-stage {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--term-bg);
+    border-radius: 16px;
+    border: 1px solid var(--term-border);
+    box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.32), 0 2px 6px rgba(0, 0, 0, 0.16);
+    overflow: hidden;
+  }
+  .causal-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    background: rgba(251, 191, 36, 0.14);
+    border-bottom: 1px solid rgba(251, 191, 36, 0.28);
+    color: #fde68a;
+    font-size: 11.5px;
+    flex-wrap: wrap;
+  }
+  .dual-split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: var(--term-border);
+    gap: 1px;
+  }
+  .dual-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--term-bg);
+  }
+  .dual-pane-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--term-border);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--term-fg);
+  }
+  .dual-pane-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 8px 10px;
+    user-select: text;
+    font-size: 12px;
+    line-height: 1.56;
+  }
+  .dual-pane-dock {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--term-bar);
+    border-top: 1px solid var(--term-border);
+  }
+  .dual-unified {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 12px;
+    user-select: text;
+    font-size: 12px;
+    line-height: 1.58;
+  }
+  .ch-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    flex-shrink: 0;
+    letter-spacing: 0.02em;
+  }
+  .ch-pill.script { background: rgba(96, 165, 250, 0.18); color: #60a5fa; }
+  .ch-pill.serial { background: rgba(52, 211, 153, 0.18); color: #34d399; }
+  .delta-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: rgba(251, 191, 36, 0.22);
+    color: #fbbf24;
+    flex-shrink: 0;
+  }
+  .log-line.causal-anchor {
+    background: rgba(251, 191, 36, 0.24) !important;
+    outline: 1px solid rgba(251, 191, 36, 0.72);
+  }
+  .log-line.causal-peer {
+    background: rgba(56, 189, 248, 0.20) !important;
+    outline: 1px solid rgba(56, 189, 248, 0.65);
+  }
+  .log-line.causal-nearest {
+    background: rgba(56, 189, 248, 0.30) !important;
+    outline: 1.5px solid #38bdf8;
+  }
+
+  /* V3.0: Cross-Channel Expect Panel */
+  .expect-add {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 11px;
+    border-bottom: 1px solid var(--border);
+  }
+  .expect-add-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .expect-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .expect-card {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .expect-card.is-fail { border-color: rgba(220, 38, 38, 0.35); background: var(--red-soft); }
+  .expect-card.is-pass { border-color: rgba(21, 128, 61, 0.25); }
+  .expect-card-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .expect-card-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-2);
+  }
+
+  /* V3.0: Run History & Baseline Diff Modal */
+  .modal-card.xl {
+    max-width: 1060px;
+    height: min(84vh, 760px);
+  }
+  .history-layout {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .history-left {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--surface-soft);
+  }
+  .history-filter {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .run-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 120ms ease, background 120ms ease;
+  }
+  .run-card:hover { border-color: var(--border-strong); }
+  .run-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .run-card.is-base { border-left: 3px solid var(--amber); }
+  .history-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .diff-toolbar {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--surface-soft);
+  }
+  .history-pane {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpi-box {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  .kpi-box-k { font-size: 10.5px; color: var(--text-3); font-weight: 600; }
+  .kpi-box-v { font-size: 17px; font-weight: 700; margin-top: 2px; }
+  .kpi-box-s { font-size: 11px; color: var(--text-2); margin-top: 1px; }
+  .delta-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--text-2);
+  }
+  .delta-tag.good { background: var(--green-soft); color: var(--green); }
+  .delta-tag.bad { background: var(--red-soft); color: var(--red); }
+  .delta-tag.warn { background: var(--amber-soft); color: var(--amber); }
+
+  /* V3.0: Settings & MCP Modal */
+  .mcp-code {
+    background: var(--term-bg);
+    color: var(--term-fg);
+    border: 1px solid var(--term-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    overflow-x: auto;
+    user-select: text;
+    white-space: pre;
+  }
+  .tool-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .tool-chip {
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
   .hidden { display: none !important; }
 </style>
 </head>
@@ -1179,7 +1470,7 @@
         <div class="brand">
           <img id="brandIcon" class="brand-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e293b'/%3E%3Cstop offset='100%25' stop-color='%230b0f17'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M17 22l12 10-12 10' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='33' y1='42' x2='48' y2='42' stroke='%23e2e8f0' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" alt="StressTerm" />
           <span class="brand-name">StressTerm</span>
-          <span class="brand-ver" id="verText">v2.0.4</span>
+          <span class="brand-ver" id="verText">v3.0.0</span>
         </div>
         <div class="segmented" id="modeSeg">
           <button data-mode="script" class="active">
@@ -1192,19 +1483,24 @@
             <span>串口终端</span>
             <span class="tab-badge mono hidden" id="tabBadgeSerial">0</span>
           </button>
+          <button data-mode="dual" title="软硬双流同屏、统一时间轴、毫秒级因果联动与跨通道 Expect 断言">
+            <span class="tab-dot hidden" id="tabDotDual"></span>
+            <span>双流联调</span>
+          </button>
         </div>
       </div>
 
       <div class="topbar-right">
-        <button class="btn btn-ghost btn-sm" id="btnGithub" title="访问 GitHub 仓库 (sekior11/StressTerm)" aria-label="GitHub 仓库" style="gap:5px;">
-          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:15px;height:15px;"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-          GitHub
+        <button class="btn btn-ghost btn-sm" id="btnHistory" title="查看结构化测试历史、基线对比与导出交互式 HTML 报告">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          历史对比
+          <span class="count-pill mono" id="historyCountPill">0</span>
         </button>
-        <div class="segmented sm" id="themeSeg">
-          <button data-theme="apple" class="active">Apple</button>
-          <button data-theme="claude">Claude</button>
-          <button data-theme="obsidian">Obsidian</button>
-        </div>
+        <button class="btn btn-ghost btn-sm" id="btnSettings" title="应用设置与本地可选 MCP Server (Ctrl+,)">
+          <span class="notify-dot off" id="mcpBtnDot"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          设置/MCP
+        </button>
         <button class="btn btn-ghost btn-sm" id="btnNotify" title="系统弹窗通知设置（长任务完成 / 严重异常 / 串口意外断开）">
           <span class="notify-dot" id="notifyBtnDot"></span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -1213,6 +1509,14 @@
         <button class="btn btn-ghost btn-sm" id="btnExport">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           导出报告
+        </button>
+        <div class="segmented sm" id="themeSeg">
+          <button data-theme="apple" class="active">Apple</button>
+          <button data-theme="claude">Claude</button>
+          <button data-theme="obsidian">Obsidian</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btnGithub" title="访问 GitHub 仓库 (sekior11/StressTerm)" aria-label="GitHub 仓库" style="gap:5px;">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:15px;height:15px;"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
         </button>
       </div>
     </div>
@@ -1243,6 +1547,8 @@
         </select>
         <button class="btn btn-tonal btn-sm" id="btnSaveProfile" title="保存当前命令、目录、轮次与监控规则为场景预设">存为预设</button>
         <button class="btn btn-ghost btn-sm" id="btnDelProfile" title="删除当前选中的预设" disabled>删除</button>
+        <span style="font-size:12px;color:var(--text-3);margin-left:4px;">标签</span>
+        <input id="versionTagInput" class="input sm mono" style="width:124px;" placeholder="版本标签 (如 v3.0)" title="写入每次测试历史记录的版本/固件标签，用于基线对比" />
       </div>
     </div>
 
@@ -1278,12 +1584,29 @@
       </label>
       <button class="btn btn-primary" id="btnSerialToggle">打开串口</button>
     </div>
+
+    <!-- Mode C: Dual-Stream Co-Debugging Controls -->
+    <div id="dualControls" class="dual-ctrl-wrap hidden">
+      <div class="ctrl-row" style="flex-wrap:wrap;">
+        <span class="ch-pill script mono">SCRIPT</span>
+        <input id="dualCmdInput" list="cmdHistoryList" class="input grow mono sm" style="min-width:180px;" placeholder="压测脚本命令..." />
+        <button class="btn btn-primary btn-sm" id="btnDualRun">运行</button>
+        <button class="btn btn-amber btn-sm" id="btnDualPause" disabled>暂停</button>
+        <button class="btn btn-danger btn-sm" id="btnDualStop" disabled>停止</button>
+        <span class="ch-pill serial mono" style="margin-left:6px;">SERIAL</span>
+        <select id="dualPortSelect" class="select sm mono" style="min-width:140px;max-width:210px;"></select>
+        <select id="dualBaudSelect" class="select sm mono" style="width:94px;"></select>
+        <button class="btn btn-tonal btn-sm" id="btnDualSerialToggle">打开串口</button>
+        <input id="dualVersionTag" class="input sm mono" style="width:110px;" placeholder="版本标签" title="同步版本标签" />
+        <button class="btn btn-tonal btn-sm" id="btnDualFreezeSnap" title="保存冻结快照到测试历史">冻结快照</button>
+      </div>
+    </div>
   </header>
 
   <!-- MAIN WORKSPACE -->
   <main class="workspace">
-    <!-- VISUAL HERO 1: OBSIDIAN PRECISION CONSOLE -->
-    <section class="console-stage">
+    <!-- VISUAL HERO 1: OBSIDIAN PRECISION CONSOLE (Script / Serial Mode) -->
+    <section class="console-stage" id="singleConsoleStage">
       <div class="console-bar">
         <div class="console-bar-row">
           <input id="incFilter" class="term-input mono" style="flex:1.15;" placeholder="包含词条 / 正则..." />
@@ -1372,8 +1695,8 @@
       </div>
     </section>
 
-    <!-- RIGHT TELEMETRY SIDEBAR -->
-    <aside class="sidebar">
+    <!-- RIGHT TELEMETRY SIDEBAR (Script / Serial Mode) -->
+    <aside class="sidebar" id="singleSidebar">
       <!-- Anomalies Card -->
       <section class="card panel anomalies">
         <div class="panel-hdr">
@@ -1447,6 +1770,128 @@
         <div class="runtime-foot">
           <span id="progDetail">等待启动脚本</span>
           <span class="mono" id="etaText">ETA --:--:--</span>
+        </div>
+      </section>
+    </aside>
+
+    <!-- V3.0 MODULE A: DUAL-STREAM CONSOLE STAGE -->
+    <section class="dual-stage hidden" id="dualStage">
+      <div class="console-bar">
+        <div class="console-bar-row" style="flex-wrap:wrap;">
+          <div class="term-seg" id="dualViewSeg">
+            <button data-dview="split" class="active">左右同屏</button>
+            <button data-dview="unified">统一时间轴</button>
+          </div>
+          <span style="font-size:11.5px;color:var(--term-muted);">因果窗口</span>
+          <select id="dualWindowSelect" class="term-select mono" title="双击异常或日志行时，自动高亮对侧同一毫秒窗口日志">
+            <option value="100">±100 ms</option>
+            <option value="250">±250 ms</option>
+            <option value="500" selected>±500 ms</option>
+            <option value="1000">±1000 ms</option>
+            <option value="2000">±2000 ms</option>
+            <option value="5000">±5000 ms</option>
+          </select>
+          <input id="dualFilterInput" class="term-input mono" style="flex:1;min-width:140px;" placeholder="双流过滤关键字..." />
+          <span style="font-size:11px;color:var(--term-muted);">双击任意日志/异常联动对侧</span>
+          <button class="term-btn on" id="btnDualAutoScroll">自动滚屏</button>
+        </div>
+      </div>
+
+      <div class="causal-banner hidden" id="causalBanner">
+        <span class="mono" id="causalBannerText">因果联动就绪</span>
+        <button class="term-btn" id="btnCausalClear" style="margin-left:auto;color:#fde68a;">清除高亮</button>
+      </div>
+
+      <!-- Split 2-Pane View -->
+      <div class="dual-split" id="dualSplitView">
+        <div class="dual-pane">
+          <div class="dual-pane-hdr">
+            <span style="display:inline-flex;align-items:center;gap:6px;"><span class="ch-pill script mono">SCRIPT</span><span>脚本压测流</span></span>
+            <span class="mono" style="font-size:11px;color:var(--term-muted);" id="dualScriptMeta">0 行</span>
+          </div>
+          <div class="dual-pane-body mono" id="dualScriptBody"></div>
+          <div class="dual-pane-dock">
+            <span class="dock-prompt mono">STDIN ›</span>
+            <input id="dualScriptInput" class="term-input mono" style="flex:1;padding:4px 8px;" placeholder="发送标准输入..." />
+            <button class="term-btn on" id="btnDualScriptSend">发送</button>
+          </div>
+        </div>
+        <div class="dual-pane">
+          <div class="dual-pane-hdr">
+            <span style="display:inline-flex;align-items:center;gap:6px;"><span class="ch-pill serial mono">SERIAL</span><span>硬件串口流</span></span>
+            <span class="mono" style="font-size:11px;color:var(--term-muted);" id="dualSerialMeta">0 行</span>
+          </div>
+          <div class="dual-pane-body mono" id="dualSerialBody"></div>
+          <div class="dual-pane-dock">
+            <span class="dock-prompt mono" style="color:#34d399;">TX ›</span>
+            <input id="dualSerialInput" class="term-input mono" style="flex:1;padding:4px 8px;" placeholder="发送串口指令..." />
+            <button class="term-btn on" id="btnDualSerialSend">发送</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Chronological Timeline View -->
+      <div class="dual-unified mono hidden" id="dualUnifiedView"></div>
+    </section>
+
+    <!-- V3.0 MODULE A: DUAL-STREAM TELEMETRY SIDEBAR -->
+    <aside class="sidebar hidden" id="dualSidebar">
+      <!-- Dual Anomalies (Double-click Causal Link) -->
+      <section class="card panel anomalies">
+        <div class="panel-hdr">
+          <div class="panel-title">
+            <span class="dot red"></span>
+            <span>双流异常（双击毫秒联动）</span>
+            <span class="count-pill" id="dualAnomCount">0</span>
+          </div>
+        </div>
+        <div class="anom-list" id="dualAnomList">
+          <div class="empty-state">暂无双流异常 · 双击任意异常自动高亮另一侧同一毫秒窗口日志</div>
+        </div>
+      </section>
+
+      <!-- Cross-Channel Expect Assertions -->
+      <section class="card panel watches" style="flex:1.35;">
+        <div class="panel-hdr">
+          <div class="panel-title">
+            <span class="dot amber"></span>
+            <span>跨通道 Expect 断言</span>
+            <span class="count-pill mono" id="dualExpectPill">0</span>
+          </div>
+          <div class="panel-actions">
+            <button class="btn btn-ghost btn-sm" id="btnResetExpect">重置</button>
+          </div>
+        </div>
+        <div class="expect-add">
+          <div class="expect-add-row">
+            <select id="expTrigCh" class="select sm mono" style="width:78px;padding:4px 5px;">
+              <option value="script">SCRIPT</option>
+              <option value="serial">SERIAL</option>
+            </select>
+            <input id="expTrigPat" class="input sm mono" style="flex:1;min-width:0;" placeholder="触发词条 (如 send_ota)" />
+          </div>
+          <div class="expect-add-row">
+            <span style="font-size:11px;color:var(--text-3);font-weight:700;">→</span>
+            <select id="expExpCh" class="select sm mono" style="width:78px;padding:4px 5px;">
+              <option value="serial" selected>SERIAL</option>
+              <option value="script">SCRIPT</option>
+            </select>
+            <input id="expExpPat" class="input sm mono" style="flex:1;min-width:0;" placeholder="期望词条 (如 OTA_ACK)" />
+          </div>
+          <div class="expect-add-row">
+            <input id="expTimeoutMs" type="number" min="50" max="300000" value="2000" class="input sm mono" style="width:74px;text-align:center;" title="超时窗口(ms)" />
+            <span style="font-size:11px;color:var(--text-3);">ms</span>
+            <label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--text-2);cursor:pointer;">
+              <input type="checkbox" id="expIsRegex" /> 正则
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--text-2);cursor:pointer;" title="勾选后表示窗口内禁止出现期望词条">
+              <input type="checkbox" id="expNegate" /> 禁止
+            </label>
+            <button class="btn btn-tonal btn-sm" id="btnAddExpect" style="margin-left:auto;">+ 添加</button>
+          </div>
+        </div>
+        <div class="expect-list" id="dualExpectList">
+          <div class="empty-state">暂无跨通道断言 · 例如 SCRIPT 出现「reboot」后 2000ms 内 SERIAL 必须出现「BOOT_OK」</div>
         </div>
       </section>
     </aside>
@@ -1600,6 +2045,119 @@
   </div>
 </div>
 
+<!-- V3.0 MODULE B: RUN HISTORY & BASELINE DIFF MODAL -->
+<div class="modal-backdrop hidden" id="historyModal">
+  <div class="modal-card xl">
+    <div class="modal-hdr">
+      <div class="modal-title">
+        <span>Run History &amp; 基线对比 (Baseline Diff)</span>
+        <span class="count-pill mono" id="historyModalCount">0 条记录</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="btn btn-tonal btn-sm" id="btnSaveSnapshot">保存当前快照</button>
+        <button class="btn btn-primary btn-sm" id="btnExportHtmlReport">导出交互式 HTML 报告</button>
+        <button class="btn btn-ghost btn-sm" id="btnHistoryClose">×</button>
+      </div>
+    </div>
+    <div class="history-layout">
+      <div class="history-left">
+        <div class="history-filter">
+          <input id="historySearchInput" class="input sm mono" placeholder="按版本标签 / 命令搜索..." />
+          <select id="historyModeFilter" class="select sm">
+            <option value="">全部模式</option>
+            <option value="script">脚本压测</option>
+            <option value="serial">串口终端</option>
+            <option value="dual">双流联调</option>
+          </select>
+        </div>
+        <div class="history-list" id="historyRunList">
+          <div class="empty-state">暂无测试历史 · 每次脚本运行完成自动落盘，或点击右上角「保存当前快照」</div>
+        </div>
+      </div>
+      <div class="history-right">
+        <div class="diff-toolbar">
+          <span style="font-size:11.5px;color:var(--text-3);font-weight:600;">基线</span>
+          <select id="diffBaselineSelect" class="select sm mono" style="max-width:210px;"></select>
+          <span style="font-size:11.5px;color:var(--text-3);font-weight:700;">→ 当前</span>
+          <select id="diffCurrentSelect" class="select sm mono" style="max-width:210px;"></select>
+          <div class="segmented sm" id="historyViewTabSeg" style="margin-left:auto;">
+            <button data-htab="diff" class="active">基线对比</button>
+            <button data-htab="detail">单次详情</button>
+          </div>
+        </div>
+        <div class="history-pane" id="historyDiffPane">
+          <div class="empty-state">请选择左侧测试记录或至少两条记录进行基线对比</div>
+        </div>
+        <div class="history-pane hidden" id="historyDetailPane">
+          <div class="empty-state">请选择左侧一条测试记录查看 P50/P95/P99 与异常聚类详情</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- V3.0 MODULE C: SETTINGS & LOCAL OPTIONAL MCP SERVER MODAL -->
+<div class="modal-backdrop hidden" id="settingsModal">
+  <div class="modal-card wide">
+    <div class="modal-hdr">
+      <div class="modal-title">
+        <span>设置 &amp; 本地可选 MCP Server</span>
+        <span class="count-pill mono" id="mcpStatusPill">已关闭</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btnSettingsClose">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="notify-row">
+        <div>
+          <div style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px;">
+            <span class="notify-dot off" id="mcpModalDot"></span>
+            <span>本地 MCP 服务（默认关闭 · 仅绑定 127.0.0.1）</span>
+          </div>
+          <div class="notify-sub mono" id="mcpEndpointHint">端点: http://127.0.0.1:18765/mcp · 仅本机回环访问，不对外网暴露</div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btnMcpToggle">启动 MCP 服务</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:130px 1fr auto;gap:8px;align-items:end;">
+        <div class="modal-field">
+          <label for="mcpPortInput">本地端口 (127.0.0.1)</label>
+          <input id="mcpPortInput" type="number" min="1024" max="65535" value="18765" class="input sm mono" />
+        </div>
+        <div class="modal-field">
+          <label for="mcpTokenInput">可选 Bearer Token（留空表示本机免鉴权）</label>
+          <input id="mcpTokenInput" type="text" class="input sm mono" placeholder="可选安全令牌..." />
+        </div>
+        <button class="btn btn-tonal btn-sm" id="btnMcpApply">应用配置</button>
+      </div>
+
+      <div class="modal-field">
+        <label>已暴露给外部 AI Agent 的 MCP 工具</label>
+        <div class="tool-chips mono" id="mcpToolChips"></div>
+      </div>
+
+      <div class="modal-field">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <label>外部 MCP 客户端接入配置（Streamable HTTP）</label>
+          <button class="btn btn-ghost btn-sm" id="btnCopyMcpConfig">复制 JSON</button>
+        </div>
+        <div class="mcp-code mono" id="mcpSnippetBox"></div>
+      </div>
+
+      <div class="notify-row">
+        <div>
+          <label><input type="checkbox" id="freezePauseCheck" checked /> 触发冻结快照时同步挂起脚本进程树</label>
+          <div class="notify-sub">捕获完整现场（双流末尾日志、P50/P95/P99、异常聚类、跨通道断言）并存入 Run History</div>
+        </div>
+        <button class="btn btn-tonal btn-sm" id="btnSettingsFreeze">触发冻结快照</button>
+      </div>
+      <div class="modal-err" id="mcpErrText"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary btn-sm" id="btnSettingsDone">完成</button>
+    </div>
+  </div>
+</div>
+
 <div class="studio-toast" id="studioToast"></div>
 
 <script>
@@ -1623,6 +2181,22 @@ const state = {
   editWatchIdx: -1,
   trendWatchIdx: -1,
   notifications: { enabled: true, notify_script: true, notify_serial: true, on_task_done: true, min_task_duration_sec: 30, on_severe_anomaly: true, on_serial_disconnect: true, cooldown_sec: 15 },
+  versionTag: "",
+  dualView: "split",
+  dualWindowMs: 500,
+  dualAutoScroll: true,
+  dualFilter: "",
+  dualCausal: null,
+  dual: { window_ms: 500, rule_count: 0, total_triggered: 0, passed: 0, failed: 0, pending: 0, pass_rate: 100, rules: [], recent_results: [] },
+  historyCount: 0,
+  historyRuns: [],
+  historySelectedRunId: "",
+  historyBaselineId: "",
+  historyTab: "diff",
+  historyDiffAnomTab: "new",
+  historyDiffData: null,
+  historyDetailData: null,
+  mcp: { running: false, enabled: false, host: "127.0.0.1", port: 18765, endpoint: "http://127.0.0.1:18765/mcp", auth_required: false, request_count: 0, last_error: "", tools: [], client_config_snippet: "" },
   schedDrawerOpen: false,
   scheduler: { running: false, source: "", mode: "independent", seq_rounds: 0, total_sent: 0, rx_bytes: 0, tx_bytes: 0, tasks: [] },
   _lastSchedSig: "",
@@ -1710,13 +2284,26 @@ function applyTheme(t) {
 
 function applyMode(m) {
   state.mode = m;
+  const isDual = m === "dual";
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
   $("scriptControls").classList.toggle("hidden", m !== "script");
   $("serialControls").classList.toggle("hidden", m !== "serial");
+  $("dualControls").classList.toggle("hidden", !isDual);
+  $("singleConsoleStage").classList.toggle("hidden", isDual);
+  $("singleSidebar").classList.toggle("hidden", isDual);
+  $("dualStage").classList.toggle("hidden", !isDual);
+  $("dualSidebar").classList.toggle("hidden", !isDual);
   $("serialSchedBar").classList.toggle("hidden", m !== "serial");
   $("schedDrawer").classList.toggle("hidden", m !== "serial" || !state.schedDrawerOpen);
-  $("dockPrompt").textContent = m === "script" ? "STDIN ›" : "TX ›";
-  $("dockInput").placeholder = m === "script" ? "向运行中的脚本发送标准输入（回车发送）..." : "输入串口发送内容（回车发送，也可用于下方定时发送）...";
+  if (!isDual) {
+    $("dockPrompt").textContent = m === "script" ? "STDIN ›" : "TX ›";
+    $("dockInput").placeholder = m === "script" ? "向运行中的脚本发送标准输入（回车发送）..." : "输入串口发送内容（回车发送，也可用于下方定时发送）...";
+  } else {
+    $("dualCmdInput").value = $("cmdInput").value;
+    $("dualVersionTag").value = $("versionTagInput").value;
+    if ($("portSelect").value) $("dualPortSelect").value = $("portSelect").value;
+    if ($("baudSelect").value) $("dualBaudSelect").value = $("baudSelect").value;
+  }
   pendingRenderLogs.length = 0;
   pendingRenderAnoms.length = 0;
   _lastRuntimeSig = "";
@@ -2287,10 +2874,15 @@ function updateModeTabBadges() {
       }
     }
   }
+  const dualDot = $("tabDotDual");
+  if (dualDot) {
+    const anyRun = state.modes.script.status === "running" || state.modes.serial.status === "running";
+    dualDot.className = anyRun ? "tab-dot running" : "tab-dot hidden";
+  }
 }
 
 function renderRuntime() {
-  const m = state.modes[state.mode];
+  const m = state.modes[state.mode] || state.modes.script;
   const s = state.modes.script.status;
   const serSt = state.modes.serial.status;
   const serOn = serSt === "running";
@@ -2298,6 +2890,18 @@ function renderRuntime() {
   if (sig === _lastRuntimeSig) return;
   _lastRuntimeSig = sig;
   updateModeTabBadges();
+
+  // Dual header controls stay synced with live status
+  const dRun = $("btnDualRun");
+  if (dRun) {
+    dRun.disabled = (s === "running");
+    dRun.textContent = (s === "paused") ? "继续" : "运行";
+    $("btnDualPause").disabled = (s !== "running");
+    $("btnDualStop").disabled = (s !== "running" && s !== "paused");
+    $("btnDualSerialToggle").textContent = serOn ? "断开串口" : "打开串口";
+    $("btnDualSerialToggle").className = serOn ? "btn btn-danger btn-sm" : "btn btn-tonal btn-sm";
+  }
+  if (state.mode === "dual") return;
 
   $("runtimeClock").textContent = m.elapsed || "00:00:00.0";
   $("progFill").style.width = `${Math.min(100, Math.max(0, m.pct || 0))}%`;
@@ -2410,6 +3014,11 @@ function renderScheduler(forceList = false) {
 }
 
 function renderAll() {
+  if (state.mode === "dual") {
+    renderRuntime();
+    renderDualAll();
+    return;
+  }
   renderLogsFull();
   renderAnomalies();
   renderWatches();
@@ -2957,14 +3566,21 @@ window.addEventListener("keydown", e => {
   if (e.key === "F5") {
     e.preventDefault();
     if (state.mode === "script" && !$("btnRun").disabled) $("btnRun").click();
+    else if (state.mode === "dual" && !$("btnDualRun").disabled) $("btnDualRun").click();
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
     e.preventDefault();
-    openFindBar();
+    if (state.mode === "dual") $("dualFilterInput").focus();
+    else openFindBar();
+  } else if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+    e.preventDefault();
+    openSettingsModal();
   } else if (e.key === "Escape") {
     if (!$("profileModal").classList.contains("hidden")) closeProfileModal();
     else if (!$("watchEditModal").classList.contains("hidden")) closeWatchEdit();
     else if (!$("watchTrendModal").classList.contains("hidden")) closeWatchTrend();
     else if (!$("notifyModal").classList.contains("hidden")) closeNotifyModal();
+    else if (!$("historyModal").classList.contains("hidden")) closeHistoryModal();
+    else if (!$("settingsModal").classList.contains("hidden")) closeSettingsModal();
     else if (state.findOpen) closeFindBar();
   }
 });
@@ -2975,28 +3591,861 @@ function extractPortCode(label) {
 }
 
 function populatePorts(ports, selected) {
-  const sel = $("portSelect");
   const list = (ports && ports.length) ? ports : ["未检测到可用串口"];
-  sel.innerHTML = list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
-  if (selected) {
-    if (list.includes(selected)) {
-      sel.value = selected;
-    } else {
-      const targetCode = extractPortCode(selected);
-      const matched = list.find(p => extractPortCode(p) === targetCode);
-      if (matched) sel.value = matched;
+  for (const selId of ["portSelect", "dualPortSelect"]) {
+    const sel = $(selId);
+    if (!sel) continue;
+    sel.innerHTML = list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+    if (selected) {
+      if (list.includes(selected)) {
+        sel.value = selected;
+      } else {
+        const targetCode = extractPortCode(selected);
+        const matched = list.find(p => extractPortCode(p) === targetCode);
+        if (matched) sel.value = matched;
+      }
     }
   }
 }
+
+/* ================= V3.0 MODULE A: DUAL-STREAM & CROSS-EXPECT ================= */
+
+function syncVersionTag(val) {
+  state.versionTag = String(val || "").trim();
+  if ($("versionTagInput").value !== state.versionTag) $("versionTagInput").value = state.versionTag;
+  if ($("dualVersionTag").value !== state.versionTag) $("dualVersionTag").value = state.versionTag;
+  const a = api();
+  if (a && a.set_version_tag) a.set_version_tag(state.versionTag);
+}
+$("versionTagInput").addEventListener("change", e => syncVersionTag(e.target.value));
+$("dualVersionTag").addEventListener("change", e => syncVersionTag(e.target.value));
+
+$("dualCmdInput").addEventListener("input", e => { $("cmdInput").value = e.target.value; });
+$("dualPortSelect").addEventListener("change", e => { $("portSelect").value = e.target.value; });
+$("dualBaudSelect").addEventListener("change", e => { $("baudSelect").value = e.target.value; });
+$("btnDualRun").addEventListener("click", () => $("btnRun").click());
+$("btnDualPause").addEventListener("click", () => $("btnPause").click());
+$("btnDualStop").addEventListener("click", () => $("btnStop").click());
+$("btnDualSerialToggle").addEventListener("click", () => $("btnSerialToggle").click());
+$("btnDualFreezeSnap").addEventListener("click", () => triggerFreezeSnapshot(true));
+
+document.querySelectorAll("#dualViewSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.dualView = btn.dataset.dview;
+    document.querySelectorAll("#dualViewSeg button").forEach(b => b.classList.toggle("active", b === btn));
+    $("dualSplitView").classList.toggle("hidden", state.dualView !== "split");
+    $("dualUnifiedView").classList.toggle("hidden", state.dualView !== "unified");
+    renderDualLogs();
+  });
+});
+
+$("dualWindowSelect").addEventListener("change", async () => {
+  state.dualWindowMs = parseInt($("dualWindowSelect").value || "500", 10) || 500;
+  const a = api();
+  if (a && a.set_dual_window_ms) await a.set_dual_window_ms(state.dualWindowMs);
+  if (state.dualCausal && state.dualCausal.anchor) {
+    triggerCausalCorrelation(state.dualCausal.source_channel, state.dualCausal.anchor.line_no);
+  }
+});
+$("dualFilterInput").addEventListener("input", () => {
+  state.dualFilter = $("dualFilterInput").value.trim().toLowerCase();
+  renderDualLogs();
+});
+$("btnDualAutoScroll").addEventListener("click", () => {
+  state.dualAutoScroll = !state.dualAutoScroll;
+  $("btnDualAutoScroll").classList.toggle("on", state.dualAutoScroll);
+  if (state.dualAutoScroll) scrollDualToBottom();
+});
+$("btnCausalClear").addEventListener("click", () => {
+  state.dualCausal = null;
+  $("causalBanner").classList.add("hidden");
+  renderDualLogs();
+});
+
+async function sendDualQuick(channel) {
+  const a = api();
+  if (channel === "script") {
+    const txt = $("dualScriptInput").value;
+    if (!txt) return;
+    if (a) await a.send_stdin(txt);
+    $("dualScriptInput").value = "";
+  } else {
+    const txt = $("dualSerialInput").value;
+    const isHex = $("serialHexCheck").checked;
+    const ending = $("serialEndingSelect") ? $("serialEndingSelect").value : "\\r\\n";
+    if (!txt && (isHex || ending === "无" || ending === "")) return;
+    if (a) await a.send_serial(txt, isHex, ending);
+    $("dualSerialInput").value = "";
+  }
+}
+$("btnDualScriptSend").addEventListener("click", () => sendDualQuick("script"));
+$("dualScriptInput").addEventListener("keydown", e => { if (e.key === "Enter") sendDualQuick("script"); });
+$("btnDualSerialSend").addEventListener("click", () => sendDualQuick("serial"));
+$("dualSerialInput").addEventListener("keydown", e => { if (e.key === "Enter") sendDualQuick("serial"); });
+
+function localCorrelateDual(sourceChannel, lineNo, windowMs) {
+  const targetChannel = sourceChannel === "script" ? "serial" : "script";
+  const srcList = state.modes[sourceChannel].logs || [];
+  const dstList = state.modes[targetChannel].logs || [];
+  const anchor = srcList.find(e => e.line_no === lineNo);
+  if (!anchor) return { ok: false, error: "未找到对应行" };
+  const matches = [];
+  let nearest = null;
+  let nearestAbs = Infinity;
+  let closestOutside = null;
+  let outAbs = Infinity;
+  for (const e of dstList) {
+    if (!e.ts_ms || !anchor.ts_ms) continue;
+    const delta = e.ts_ms - anchor.ts_ms;
+    const ad = Math.abs(delta);
+    if (ad <= windowMs) {
+      const m = Object.assign({ channel: targetChannel, delta_ms: delta }, e);
+      matches.push(m);
+      if (ad < nearestAbs) { nearestAbs = ad; nearest = m; }
+    } else if (ad < outAbs) {
+      outAbs = ad;
+      closestOutside = Object.assign({ channel: targetChannel, delta_ms: delta }, e);
+    }
+  }
+  return {
+    ok: true,
+    window_ms: windowMs,
+    source_channel: sourceChannel,
+    target_channel: targetChannel,
+    anchor: Object.assign({ channel: sourceChannel, delta_ms: 0 }, anchor),
+    matches,
+    match_line_nos: matches.map(x => x.line_no),
+    nearest,
+    closest_outside: matches.length ? null : closestOutside,
+  };
+}
+
+async function triggerCausalCorrelation(sourceChannel, lineNo) {
+  const winMs = state.dualWindowMs || 500;
+  let res = null;
+  const a = api();
+  if (a && a.correlate_dual_event) {
+    try { res = await a.correlate_dual_event(sourceChannel, lineNo, winMs); } catch {}
+  }
+  if (!res || !res.ok) {
+    res = localCorrelateDual(sourceChannel, lineNo, winMs);
+  }
+  if (!res || !res.ok) {
+    showToast((res && res.error) || "无法定位该日志行", true);
+    return;
+  }
+  const deltaMap = new Map();
+  for (const m of (res.matches || [])) {
+    deltaMap.set(m.line_no, m.delta_ms);
+  }
+  state.dualCausal = {
+    source_channel: res.source_channel,
+    target_channel: res.target_channel,
+    anchor: res.anchor,
+    window_ms: res.window_ms,
+    deltaMap,
+    nearestLineNo: res.nearest ? res.nearest.line_no : null,
+    matchCount: (res.matches || []).length,
+    nearestDelta: res.nearest ? res.nearest.delta_ms : null,
+    closestOutside: res.closest_outside || null,
+  };
+  if (state.dualAutoScroll) {
+    state.dualAutoScroll = false;
+    $("btnDualAutoScroll").classList.remove("on");
+  }
+  const srcLabel = res.source_channel.toUpperCase();
+  const dstLabel = res.target_channel.toUpperCase();
+  const fmtD = (d) => (d >= 0 ? `+${d}ms` : `${d}ms`);
+  let bannerMsg = `⚡ 因果联动 · ${srcLabel} #${res.anchor.line_no} (${res.anchor.timestamp || ""}) ↔ ${dstLabel} `;
+  if (res.matches && res.matches.length) {
+    bannerMsg += `命中 ${res.matches.length} 条 (±${res.window_ms}ms · 最近 ${fmtD(res.nearest.delta_ms)})`;
+  } else if (res.closest_outside) {
+    bannerMsg += `±${res.window_ms}ms 内无对侧日志（最近一条 #${res.closest_outside.line_no} 相差 ${fmtD(res.closest_outside.delta_ms)}）`;
+  } else {
+    bannerMsg += `±${res.window_ms}ms 内无对侧日志`;
+  }
+  $("causalBannerText").textContent = bannerMsg;
+  $("causalBanner").classList.remove("hidden");
+  renderDualLogs();
+
+  // Scroll both anchor and nearest counterpart into center view
+  setTimeout(() => {
+    if (state.dualView === "split") {
+      const srcBody = res.source_channel === "script" ? $("dualScriptBody") : $("dualSerialBody");
+      const dstBody = res.target_channel === "script" ? $("dualScriptBody") : $("dualSerialBody");
+      const anchorEl = srcBody.querySelector(`[data-line="${res.anchor.line_no}"]`);
+      if (anchorEl) anchorEl.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (res.nearest) {
+        const peerEl = dstBody.querySelector(`[data-line="${res.nearest.line_no}"]`);
+        if (peerEl) peerEl.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    } else {
+      const uni = $("dualUnifiedView");
+      const anchorEl = uni.querySelector(`[data-ch="${res.source_channel}"][data-line="${res.anchor.line_no}"]`);
+      if (anchorEl) anchorEl.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, 16);
+}
+
+function createDualRow(channel, e, unified) {
+  const row = document.createElement("div");
+  let cls = e.is_anomaly ? "log-line is-anomaly" : "log-line";
+  let deltaBadge = "";
+  const c = state.dualCausal;
+  if (c) {
+    if (c.source_channel === channel && c.anchor && c.anchor.line_no === e.line_no) {
+      cls += " causal-anchor";
+      deltaBadge = "ANCHOR";
+    } else if (c.target_channel === channel && c.deltaMap && c.deltaMap.has(e.line_no)) {
+      cls += (c.nearestLineNo === e.line_no) ? " causal-nearest" : " causal-peer";
+      const d = c.deltaMap.get(e.line_no);
+      deltaBadge = d >= 0 ? `+${d}ms` : `${d}ms`;
+    }
+  }
+  row.className = cls;
+  row.dataset.ch = channel;
+  row.dataset.line = String(e.line_no);
+  row.title = "双击触发另一侧毫秒窗口因果高亮";
+  row.addEventListener("dblclick", () => triggerCausalCorrelation(channel, e.line_no));
+
+  if (unified) {
+    const chEl = document.createElement("span");
+    chEl.className = `ch-pill ${channel}`;
+    chEl.textContent = channel === "script" ? "SCR" : "SER";
+    row.appendChild(chEl);
+  }
+  const ts = document.createElement("span");
+  ts.className = "log-ts";
+  ts.textContent = e.timestamp || "";
+  row.appendChild(ts);
+
+  const no = document.createElement("span");
+  no.className = "log-no";
+  no.textContent = "#" + e.line_no;
+  row.appendChild(no);
+
+  if (deltaBadge) {
+    const db = document.createElement("span");
+    db.className = "delta-pill";
+    db.textContent = deltaBadge;
+    row.appendChild(db);
+  }
+
+  const txt = document.createElement("span");
+  const tCls = e.is_anomaly ? "anomaly" : (e.matched_watches && e.matched_watches.length ? "watch" : (e.stream || "stdout"));
+  txt.className = "log-text " + tCls;
+  txt.textContent = e.text || "";
+  row.appendChild(txt);
+  return row;
+}
+
+function scrollDualToBottom() {
+  if (state.dualView === "split") {
+    $("dualScriptBody").scrollTop = $("dualScriptBody").scrollHeight;
+    $("dualSerialBody").scrollTop = $("dualSerialBody").scrollHeight;
+  } else {
+    $("dualUnifiedView").scrollTop = $("dualUnifiedView").scrollHeight;
+  }
+}
+
+function renderDualLogs() {
+  if (state.mode !== "dual") return;
+  const q = state.dualFilter;
+  const filt = (arr) => {
+    const sliced = arr.slice(-800);
+    return q ? sliced.filter(e => String(e.text || "").toLowerCase().includes(q)) : sliced;
+  };
+  const sLogs = filt(state.modes.script.logs || []);
+  const serLogs = filt(state.modes.serial.logs || []);
+  $("dualScriptMeta").textContent = `${sLogs.length} / ${state.modes.script.logs.length} 行`;
+  $("dualSerialMeta").textContent = `${serLogs.length} / ${state.modes.serial.logs.length} 行`;
+
+  if (state.dualView === "split") {
+    const sFrag = document.createDocumentFragment();
+    for (const e of sLogs) sFrag.appendChild(createDualRow("script", e, false));
+    $("dualScriptBody").textContent = "";
+    $("dualScriptBody").appendChild(sFrag);
+
+    const serFrag = document.createDocumentFragment();
+    for (const e of serLogs) serFrag.appendChild(createDualRow("serial", e, false));
+    $("dualSerialBody").textContent = "";
+    $("dualSerialBody").appendChild(serFrag);
+  } else {
+    const merged = [];
+    for (const e of sLogs) merged.push({ ch: "script", e });
+    for (const e of serLogs) merged.push({ ch: "serial", e });
+    merged.sort((a, b) => (a.e.ts_ms || 0) - (b.e.ts_ms || 0) || (a.ch === b.ch ? a.e.line_no - b.e.line_no : (a.ch === "script" ? -1 : 1)));
+    const uFrag = document.createDocumentFragment();
+    for (const item of merged.slice(-1200)) uFrag.appendChild(createDualRow(item.ch, item.e, true));
+    $("dualUnifiedView").textContent = "";
+    $("dualUnifiedView").appendChild(uFrag);
+  }
+  if (state.dualAutoScroll && !state.dualCausal) scrollDualToBottom();
+}
+
+function renderDualAnomalies() {
+  if (state.mode !== "dual") return;
+  const combined = [];
+  for (const a of (state.modes.script.anomalies || []).slice(-120)) combined.push({ ch: "script", a });
+  for (const a of (state.modes.serial.anomalies || []).slice(-120)) combined.push({ ch: "serial", a });
+  combined.sort((x, y) => (y.a.ts_ms || 0) - (x.a.ts_ms || 0));
+  const pill = $("dualAnomCount");
+  pill.textContent = String(combined.length);
+  pill.classList.toggle("has-err", combined.length > 0);
+  const list = $("dualAnomList");
+  if (!combined.length) {
+    list.innerHTML = '<div class="empty-state">暂无双流异常 · 双击任意异常自动高亮另一侧同一毫秒窗口日志</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const { ch, a } of combined.slice(0, 150)) {
+    const item = document.createElement("div");
+    item.className = "anom-item";
+    item.title = "双击触发另一侧同一毫秒窗口因果高亮";
+    item.addEventListener("dblclick", () => triggerCausalCorrelation(ch, a.line_no));
+    item.addEventListener("click", () => triggerCausalCorrelation(ch, a.line_no));
+
+    const head = document.createElement("div");
+    head.className = "anom-head mono";
+    head.innerHTML = `<span class="ch-pill ${ch}">${ch === "script" ? "SCRIPT" : "SERIAL"}</span>`
+      + `<span class="anom-badge">${escapeHtml(a.anomaly_rule || "ERROR")}</span>`
+      + `<span>#${a.line_no}</span><span>${escapeHtml(a.timestamp || "")}</span>`;
+    const msg = document.createElement("div");
+    msg.className = "anom-msg mono";
+    msg.textContent = a.text || "";
+    item.appendChild(head);
+    item.appendChild(msg);
+    frag.appendChild(item);
+  }
+  list.textContent = "";
+  list.appendChild(frag);
+}
+
+function renderDualExpect() {
+  const d = state.dual || { rules: [], passed: 0, failed: 0, pending: 0 };
+  const rules = d.rules || [];
+  $("dualExpectPill").textContent = `${d.passed || 0}✓ / ${d.failed || 0}✗`;
+  $("dualExpectPill").classList.toggle("has-err", (d.failed || 0) > 0);
+  const list = $("dualExpectList");
+  if (!rules.length) {
+    list.innerHTML = '<div class="empty-state">暂无跨通道断言 · 例如 SCRIPT 出现「reboot」后 2000ms 内 SERIAL 必须出现「BOOT_OK」</div>';
+    return;
+  }
+  list.innerHTML = rules.map(r => {
+    const stCls = r.last_status === "fail" ? "is-fail" : (r.last_status === "pass" ? "is-pass" : "");
+    const statusBadge = r.last_status === "pass"
+      ? `<span class="delta-tag good">通过 ${r.last_latency_ms !== null && r.last_latency_ms !== undefined ? "+" + r.last_latency_ms + "ms" : ""}</span>`
+      : r.last_status === "fail"
+        ? `<span class="delta-tag bad">失败</span>`
+        : r.last_status === "pending"
+          ? `<span class="delta-tag warn">等待中 (${r.pending_count})</span>`
+          : `<span class="delta-tag">就绪</span>`;
+    return `<div class="expect-card ${stCls}">
+      <div class="expect-card-top">
+        <input type="checkbox" data-exp-toggle="${escapeHtml(r.id)}" ${r.enabled ? "checked" : ""} />
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</span>
+        ${statusBadge}
+        <button class="del-btn" data-exp-del="${escapeHtml(r.id)}" title="删除断言">×</button>
+      </div>
+      <div class="expect-card-meta mono">
+        <span class="ch-pill ${r.trigger_channel}">${r.trigger_channel.toUpperCase()}</span>
+        <span>${escapeHtml(r.trigger_pattern)}</span>
+        <span>→ ${r.negate ? "禁止" : "期望"}</span>
+        <span class="ch-pill ${r.expect_channel}">${r.expect_channel.toUpperCase()}</span>
+        <span>${escapeHtml(r.expect_pattern)}</span>
+        <span>≤${r.timeout_ms}ms</span>
+      </div>
+      <div class="expect-card-meta mono" style="font-size:10.5px;color:var(--text-3);">
+        <span>触发 ${r.triggered_count || 0} · 通过 ${r.passed_count || 0} · 失败 ${r.failed_count || 0}</span>
+        ${r.last_detail ? `<span>· ${escapeHtml(r.last_detail)}</span>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  list.querySelectorAll("[data-exp-toggle]").forEach(el => {
+    el.addEventListener("change", async () => {
+      const a = api();
+      if (a && a.toggle_expect_rule) {
+        const res = await a.toggle_expect_rule(el.dataset.expToggle, el.checked);
+        if (res && res.dual) { state.dual = res.dual; renderDualExpect(); }
+      }
+    });
+  });
+  list.querySelectorAll("[data-exp-del]").forEach(el => {
+    el.addEventListener("click", async () => {
+      const a = api();
+      if (a && a.delete_expect_rule) {
+        const res = await a.delete_expect_rule(el.dataset.expDel);
+        if (res && res.dual) { state.dual = res.dual; renderDualExpect(); }
+      } else {
+        state.dual.rules = state.dual.rules.filter(x => x.id !== el.dataset.expDel);
+        renderDualExpect();
+      }
+    });
+  });
+}
+
+function renderDualAll() {
+  renderDualLogs();
+  renderDualAnomalies();
+  renderDualExpect();
+}
+
+$("btnAddExpect").addEventListener("click", async () => {
+  const trigCh = $("expTrigCh").value;
+  const trigPat = $("expTrigPat").value.trim();
+  const expCh = $("expExpCh").value;
+  const expPat = $("expExpPat").value.trim();
+  const timeoutMs = parseInt($("expTimeoutMs").value || "2000", 10) || 2000;
+  const isRe = $("expIsRegex").checked;
+  const negate = $("expNegate").checked;
+  if (!trigPat || !expPat) { showToast("请填写触发词条与期望词条", true); return; }
+  const a = api();
+  if (a && a.add_expect_rule) {
+    const res = await a.add_expect_rule("", trigCh, trigPat, expCh, expPat, timeoutMs, isRe, negate);
+    if (!res || !res.ok) { showToast((res && res.error) || "添加断言失败", true); return; }
+    if (res.dual) state.dual = res.dual;
+  } else {
+    state.dual.rules.push({
+      id: "demo_" + Date.now(), name: `${trigCh.toUpperCase()}→${expCh.toUpperCase()}: ${expPat}`,
+      trigger_channel: trigCh, trigger_pattern: trigPat, expect_channel: expCh, expect_pattern: expPat,
+      timeout_ms: timeoutMs, is_regex: isRe, negate, enabled: true, triggered_count: 0, passed_count: 0, failed_count: 0, pending_count: 0, last_status: "idle"
+    });
+  }
+  $("expTrigPat").value = "";
+  $("expExpPat").value = "";
+  renderDualExpect();
+  showToast("跨通道 Expect 断言已添加");
+});
+
+$("btnResetExpect").addEventListener("click", async () => {
+  const a = api();
+  if (a && a.reset_expect_stats) {
+    const res = await a.reset_expect_stats();
+    if (res && res.dual) state.dual = res.dual;
+  }
+  renderDualExpect();
+});
+
+/* ================= V3.0 MODULE B: RUN HISTORY & BASELINE DIFF ================= */
+
+function syncHistoryCountBadge(cnt) {
+  state.historyCount = Number(cnt || 0);
+  const el = $("historyCountPill");
+  if (el) el.textContent = String(state.historyCount);
+}
+
+function fmtNum2(v) {
+  return (v === null || v === undefined) ? "—" : Number(v).toFixed(2).replace(/\.00$/, "");
+}
+
+function fmtDiffCell(dObj, higherBetter) {
+  if (!dObj || dObj.current === null || dObj.current === undefined) return "—";
+  const cur = fmtNum2(dObj.current);
+  if (dObj.delta === null || dObj.delta === undefined) return cur;
+  const sign = dObj.delta > 0 ? "+" : "";
+  const pct = (dObj.pct !== null && dObj.pct !== undefined) ? ` (${sign}${dObj.pct}%)` : "";
+  let cls = "";
+  if (Math.abs(dObj.delta) > 1e-6) {
+    const good = (dObj.delta > 0 && higherBetter) || (dObj.delta < 0 && !higherBetter);
+    cls = good ? "good" : "bad";
+  }
+  return `${cur} <span class="delta-tag ${cls}">${sign}${fmtNum2(dObj.delta)}${pct}</span>`;
+}
+
+async function openHistoryModal() {
+  $("historyModal").classList.remove("hidden");
+  await refreshHistoryList();
+}
+function closeHistoryModal() {
+  $("historyModal").classList.add("hidden");
+}
+$("btnHistory").addEventListener("click", openHistoryModal);
+$("btnHistoryClose").addEventListener("click", closeHistoryModal);
+$("historyModal").addEventListener("click", e => { if (e.target === $("historyModal")) closeHistoryModal(); });
+
+async function refreshHistoryList() {
+  const q = $("historySearchInput").value.trim();
+  const mode = $("historyModeFilter").value;
+  const a = api();
+  if (a && a.list_run_history) {
+    const res = await a.list_run_history(100, mode, q);
+    state.historyRuns = (res && res.runs) || [];
+    syncHistoryCountBadge(state.historyRuns.length);
+  }
+  $("historyModalCount").textContent = `${state.historyRuns.length} 条记录`;
+  renderHistorySidebar();
+  syncDiffSelectors();
+  await loadSelectedHistoryViews();
+}
+
+function renderHistorySidebar() {
+  const list = $("historyRunList");
+  const runs = state.historyRuns || [];
+  if (!runs.length) {
+    list.innerHTML = '<div class="empty-state">暂无测试历史 · 每次脚本运行完成自动落盘，或点击右上角「保存当前快照」</div>';
+    return;
+  }
+  if (!state.historySelectedRunId || !runs.some(r => r.run_id === state.historySelectedRunId)) {
+    state.historySelectedRunId = runs[0].run_id;
+  }
+  if (!state.historyBaselineId || !runs.some(r => r.run_id === state.historyBaselineId)) {
+    state.historyBaselineId = runs.length > 1 ? runs[1].run_id : runs[0].run_id;
+  }
+  list.innerHTML = runs.map(r => {
+    const sel = r.run_id === state.historySelectedRunId ? "selected" : "";
+    const isBase = r.run_id === state.historyBaselineId ? "is-base" : "";
+    const pCls = r.pass_rate >= 99.9 ? "good" : (r.pass_rate >= 80 ? "warn" : "bad");
+    return `<div class="run-card ${sel} ${isBase}" data-run-id="${escapeHtml(r.run_id)}">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span class="delta-tag" style="background:var(--accent-soft);color:var(--accent);">${escapeHtml(r.version_tag || "untagged")}</span>
+        <span class="delta-tag mono">${escapeHtml(String(r.mode || "script").toUpperCase())}</span>
+        <span class="delta-tag ${pCls} mono" style="margin-left:auto;">通过 ${fmtNum2(r.pass_rate)}%</span>
+      </div>
+      <div class="mono" style="font-size:11px;color:var(--text-2);display:flex;justify-content:space-between;">
+        <span>${escapeHtml(r.created_at || "")}</span>
+        <span>异常 ${r.total_anomalies || 0} · ${escapeHtml(r.duration_str || "")}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+        <button class="btn btn-ghost btn-sm" data-set-base="${escapeHtml(r.run_id)}" style="padding:2px 6px;font-size:10.5px;">${r.run_id === state.historyBaselineId ? "★ 当前基线" : "设为基线"}</button>
+        <button class="btn btn-ghost btn-sm" data-del-run="${escapeHtml(r.run_id)}" style="padding:2px 6px;font-size:10.5px;margin-left:auto;color:var(--red);">删除</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  list.querySelectorAll(".run-card").forEach(card => {
+    card.addEventListener("click", async (ev) => {
+      if (ev.target.closest("button")) return;
+      state.historySelectedRunId = card.dataset.runId;
+      $("diffCurrentSelect").value = state.historySelectedRunId;
+      renderHistorySidebar();
+      await loadSelectedHistoryViews();
+    });
+  });
+  list.querySelectorAll("[data-set-base]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      state.historyBaselineId = btn.dataset.setBase;
+      $("diffBaselineSelect").value = state.historyBaselineId;
+      renderHistorySidebar();
+      await loadSelectedHistoryViews();
+    });
+  });
+  list.querySelectorAll("[data-del-run]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const a = api();
+      if (a && a.delete_run_history) {
+        await a.delete_run_history(btn.dataset.delRun);
+        await refreshHistoryList();
+        showToast("已删除该历史记录");
+      }
+    });
+  });
+}
+
+function syncDiffSelectors() {
+  const runs = state.historyRuns || [];
+  const opts = runs.map(r => `<option value="${escapeHtml(r.run_id)}">${escapeHtml(r.version_tag)} · ${escapeHtml(r.created_at)} (${fmtNum2(r.pass_rate)}%)</option>`).join("");
+  $("diffBaselineSelect").innerHTML = opts || '<option value="">无基线</option>';
+  $("diffCurrentSelect").innerHTML = opts || '<option value="">无记录</option>';
+  if (state.historyBaselineId) $("diffBaselineSelect").value = state.historyBaselineId;
+  if (state.historySelectedRunId) $("diffCurrentSelect").value = state.historySelectedRunId;
+}
+
+async function loadSelectedHistoryViews() {
+  const a = api();
+  const curId = $("diffCurrentSelect").value || state.historySelectedRunId;
+  const baseId = $("diffBaselineSelect").value || state.historyBaselineId;
+  if (!curId) {
+    $("historyDiffPane").innerHTML = '<div class="empty-state">暂无测试历史记录</div>';
+    $("historyDetailPane").innerHTML = '<div class="empty-state">暂无测试历史记录</div>';
+    return;
+  }
+  if (a && a.get_run_detail) {
+    const det = await a.get_run_detail(curId);
+    state.historyDetailData = (det && det.ok) ? det.run : null;
+  }
+  if (a && a.diff_run_baseline && baseId) {
+    const dRes = await a.diff_run_baseline(baseId, curId);
+    state.historyDiffData = (dRes && dRes.ok) ? dRes.diff : null;
+  }
+  renderHistoryDiffPane();
+  renderHistoryDetailPane();
+}
+
+function renderHistoryDiffPane() {
+  const pane = $("historyDiffPane");
+  const diff = state.historyDiffData;
+  if (!diff) {
+    pane.innerHTML = '<div class="empty-state">请选择基线与目标测试记录进行对比</div>';
+    return;
+  }
+  const vMap = { improved: ["较基线改善", "good"], regressed: ["较基线退化", "bad"], mixed: ["涨跌互现", "warn"], unchanged: ["与基线持平", ""] };
+  const [vLbl, vCls] = vMap[diff.verdict] || ["已对比", ""];
+  const pDelta = diff.pass_rate.delta;
+  const aDelta = diff.anomalies.delta;
+  const mRows = (diff.metrics_diff || []).map(m => {
+    const tMap = { improved: ["改善", "good"], regressed: ["退化", "bad"], unchanged: ["持平", ""] };
+    const [tLbl, tCls] = tMap[m.trend] || ["持平", ""];
+    return `<tr class="mono">
+      <td style="font-weight:700;">${escapeHtml(m.name)}</td>
+      <td>${fmtDiffCell(m.mean, m.higher_is_better)}</td>
+      <td>${fmtDiffCell(m.p50, m.higher_is_better)}</td>
+      <td>${fmtDiffCell(m.p95, m.higher_is_better)}</td>
+      <td>${fmtDiffCell(m.p99, m.higher_is_better)}</td>
+      <td><span class="delta-tag ${tCls}">${tLbl}</span></td>
+    </tr>`;
+  }).join("");
+
+  const curAnomList = (diff.anomalies && diff.anomalies[state.historyDiffAnomTab]) || [];
+  const anomHtml = curAnomList.map(c => {
+    const d = c.delta;
+    const cls = d > 0 ? "bad" : (d < 0 ? "good" : "");
+    return `<div class="expect-card">
+      <div class="expect-card-top mono">
+        <span class="delta-tag ${cls}">${d > 0 ? "+" + d : d} (${c.baseline_count} → ${c.current_count})</span>
+        <span class="ch-pill ${c.channel || "script"}">${escapeHtml(String(c.channel || "script").toUpperCase())}</span>
+        <span class="anom-badge">${escapeHtml(c.rule || "ERROR")}</span>
+      </div>
+      <div class="mono" style="font-size:11.5px;word-break:break-all;">${escapeHtml(c.signature || "")}</div>
+    </div>`;
+  }).join("") || '<div class="empty-state" style="padding:10px;">该分类无异常变化</div>';
+
+  pane.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span class="delta-tag ${vCls}" style="font-size:12px;padding:3px 10px;">${vLbl}</span>
+      <span class="mono" style="font-size:11.5px;color:var(--text-2);">基线 ${escapeHtml(diff.baseline_tag)} (${escapeHtml(diff.baseline_id)}) → 当前 ${escapeHtml(diff.current_tag)} (${escapeHtml(diff.current_id)})</span>
+    </div>
+    <div class="kpi-strip mono">
+      <div class="kpi-box"><div class="kpi-box-k">通过率变化</div><div class="kpi-box-v" style="color:${pDelta > 0 ? "var(--green)" : pDelta < 0 ? "var(--red)" : "var(--text)"};">${fmtNum2(diff.pass_rate.current)}%</div><div class="kpi-box-s">基线 ${fmtNum2(diff.pass_rate.baseline)}% (${pDelta >= 0 ? "+" : ""}${fmtNum2(pDelta)}%)</div></div>
+      <div class="kpi-box"><div class="kpi-box-k">异常数增减</div><div class="kpi-box-v" style="color:${aDelta > 0 ? "var(--red)" : aDelta < 0 ? "var(--green)" : "var(--text)"};">${diff.anomalies.current}</div><div class="kpi-box-s">Δ ${aDelta >= 0 ? "+" : ""}${aDelta} · 新增 ${diff.anomalies.new_count} / 消除 ${diff.anomalies.resolved_count}</div></div>
+      <div class="kpi-box"><div class="kpi-box-k">指标趋势</div><div class="kpi-box-v">${diff.metric_improvements}↑ / ${diff.metric_regressions}↓</div><div class="kpi-box-s">改善 ${diff.metric_improvements} 项 · 退化 ${diff.metric_regressions} 项</div></div>
+      <div class="kpi-box"><div class="kpi-box-k">耗时变化</div><div class="kpi-box-v">${fmtNum2(diff.duration_sec.current)}s</div><div class="kpi-box-s">Δ ${diff.duration_delta_sec >= 0 ? "+" : ""}${fmtNum2(diff.duration_delta_sec)}s</div></div>
+    </div>
+    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;">
+      <table class="watch-table">
+        <thead><tr><th>监控词条</th><th>均值</th><th>P50</th><th>P95</th><th>P99</th><th>趋势</th></tr></thead>
+        <tbody>${mRows || '<tr><td colspan="6" style="text-align:center;color:var(--text-3);">暂无监控词条指标</td></tr>'}</tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:12.5px;font-weight:700;">异常聚类增减明细</span>
+      <div class="segmented sm" id="diffAnomSubTabs">
+        <button data-atab="new" class="${state.historyDiffAnomTab === "new" ? "active" : ""}">新增 (${diff.anomalies.new_count})</button>
+        <button data-atab="resolved" class="${state.historyDiffAnomTab === "resolved" ? "active" : ""}">已消除 (${diff.anomalies.resolved_count})</button>
+        <button data-atab="changed" class="${state.historyDiffAnomTab === "changed" ? "active" : ""}">频次变化 (${(diff.anomalies.changed || []).length})</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;">${anomHtml}</div>
+  `;
+  pane.querySelectorAll("#diffAnomSubTabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.historyDiffAnomTab = btn.dataset.atab;
+      renderHistoryDiffPane();
+    });
+  });
+}
+
+function renderHistoryDetailPane() {
+  const pane = $("historyDetailPane");
+  const r = state.historyDetailData;
+  if (!r) {
+    pane.innerHTML = '<div class="empty-state">请选择左侧测试记录查看详情</div>';
+    return;
+  }
+  const wRows = (r.watch_metrics || []).map(w => `<tr class="mono">
+    <td><span class="ch-pill ${w.channel || "script"}">${escapeHtml(String(w.channel || "script").toUpperCase())}</span></td>
+    <td style="font-weight:700;">${escapeHtml(w.name)}</td>
+    <td>${w.hits || 0}</td>
+    <td>${fmtNum2(w.min)}</td>
+    <td>${fmtNum2(w.mean)}</td>
+    <td>${fmtNum2(w.p50)}</td>
+    <td>${fmtNum2(w.p95)}</td>
+    <td>${fmtNum2(w.p99)}</td>
+    <td>${fmtNum2(w.max)}</td>
+  </tr>`).join("");
+  const cHtml = (r.anomaly_clusters || []).map(c => `<div class="expect-card">
+    <div class="expect-card-top mono">
+      <span class="delta-tag bad">${c.count} 次</span>
+      <span class="ch-pill ${c.channel || "script"}">${escapeHtml(String(c.channel || "script").toUpperCase())}</span>
+      <span class="anom-badge">${escapeHtml(c.rule || "ERROR")}</span>
+      <span style="font-size:11px;color:var(--text-3);font-weight:500;">#${c.first_line_no}..#${c.last_line_no}</span>
+    </div>
+    <div class="mono" style="font-size:11.5px;word-break:break-all;">${escapeHtml(c.signature || "")}</div>
+  </div>`).join("") || '<div class="empty-state" style="padding:10px;">本次运行零异常</div>';
+
+  pane.innerHTML = `
+    <div class="mono" style="font-size:12px;color:var(--text-2);">
+      <strong>${escapeHtml(r.version_tag)}</strong> · Run ${escapeHtml(r.run_id)} · ${escapeHtml(r.created_at)} · 通过率 <strong>${fmtNum2(r.pass_rate)}%</strong> · 耗时 ${escapeHtml(r.duration_str)} · 日志 ${r.total_logs} 行
+    </div>
+    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;">
+      <table class="watch-table">
+        <thead><tr><th>通道</th><th>监控词条</th><th>命中</th><th>最小</th><th>均值</th><th>P50</th><th>P95</th><th>P99</th><th>最大</th></tr></thead>
+        <tbody>${wRows || '<tr><td colspan="9" style="text-align:center;color:var(--text-3);">无词条数据</td></tr>'}</tbody>
+      </table>
+    </div>
+    <div style="font-size:12.5px;font-weight:700;">异常聚类 (${(r.anomaly_clusters || []).length} 类 / ${r.total_anomalies || 0} 次)</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">${cHtml}</div>
+  `;
+}
+
+document.querySelectorAll("#historyViewTabSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.historyTab = btn.dataset.htab;
+    document.querySelectorAll("#historyViewTabSeg button").forEach(b => b.classList.toggle("active", b === btn));
+    $("historyDiffPane").classList.toggle("hidden", state.historyTab !== "diff");
+    $("historyDetailPane").classList.toggle("hidden", state.historyTab !== "detail");
+  });
+});
+$("diffBaselineSelect").addEventListener("change", () => {
+  state.historyBaselineId = $("diffBaselineSelect").value;
+  renderHistorySidebar();
+  loadSelectedHistoryViews();
+});
+$("diffCurrentSelect").addEventListener("change", () => {
+  state.historySelectedRunId = $("diffCurrentSelect").value;
+  renderHistorySidebar();
+  loadSelectedHistoryViews();
+});
+$("historySearchInput").addEventListener("input", refreshHistoryList);
+$("historyModeFilter").addEventListener("change", refreshHistoryList);
+
+$("btnSaveSnapshot").addEventListener("click", async () => {
+  const a = api();
+  if (a && a.save_current_run_snapshot) {
+    const res = await a.save_current_run_snapshot(state.mode, state.versionTag, "手动保存测试快照");
+    if (res && res.ok) {
+      state.historySelectedRunId = res.run.run_id;
+      await refreshHistoryList();
+      showToast(`已落盘测试快照: ${res.run.version_tag}`);
+    }
+  }
+});
+
+$("btnExportHtmlReport").addEventListener("click", async () => {
+  const a = api();
+  if (!a || !a.export_html_report) { showToast("预览模式下不支持磁盘导出", true); return; }
+  const curId = $("diffCurrentSelect").value || state.historySelectedRunId || "";
+  const baseId = $("diffBaselineSelect").value || "";
+  const effBase = (baseId && baseId !== curId) ? baseId : "";
+  const res = await a.export_html_report(curId, effBase, "");
+  if (res && res.ok) showToast(`交互式 HTML 报告已导出: ${res.path}`);
+  else if (res && res.error) showToast(res.error, true);
+});
+
+/* ================= V3.0 MODULE C: SETTINGS & LOCAL MCP SERVER ================= */
+
+function renderMcpStatus() {
+  const m = state.mcp || { running: false, host: "127.0.0.1", port: 18765, endpoint: "http://127.0.0.1:18765/mcp", tools: [], client_config_snippet: "" };
+  const on = !!m.running;
+  const topDot = $("mcpBtnDot");
+  if (topDot) topDot.classList.toggle("off", !on);
+  const modalDot = $("mcpModalDot");
+  if (modalDot) modalDot.classList.toggle("off", !on);
+  const pill = $("mcpStatusPill");
+  if (pill) {
+    pill.textContent = on ? `运行中 :${m.port}` : "已关闭";
+    pill.style.background = on ? "var(--green-soft)" : "";
+    pill.style.color = on ? "var(--green)" : "";
+  }
+  const btn = $("btnMcpToggle");
+  if (btn) {
+    btn.textContent = on ? "停止 MCP 服务" : "启动 MCP 服务";
+    btn.className = on ? "btn btn-danger btn-sm" : "btn btn-primary btn-sm";
+  }
+  if ($("mcpEndpointHint")) {
+    $("mcpEndpointHint").textContent = on
+      ? `运行中 · ${m.endpoint} (仅 127.0.0.1 回环 · 累计请求 ${m.request_count || 0})`
+      : `默认关闭 · 将绑定 ${m.endpoint}（仅本机 127.0.0.1 访问）`;
+  }
+  if ($("mcpPortInput") && document.activeElement !== $("mcpPortInput")) {
+    $("mcpPortInput").value = String(m.port || 18765);
+  }
+  if ($("mcpToolChips")) {
+    $("mcpToolChips").innerHTML = (m.tools || []).map(t => `<span class="tool-chip">${escapeHtml(t)}</span>`).join("");
+  }
+  if ($("mcpSnippetBox")) {
+    $("mcpSnippetBox").textContent = m.client_config_snippet || "";
+  }
+  if ($("mcpErrText")) $("mcpErrText").textContent = m.last_error || "";
+}
+
+async function openSettingsModal() {
+  const a = api();
+  if (a && a.get_mcp_status) {
+    const res = await a.get_mcp_status();
+    if (res && res.mcp) state.mcp = res.mcp;
+  }
+  renderMcpStatus();
+  $("settingsModal").classList.remove("hidden");
+}
+function closeSettingsModal() {
+  $("settingsModal").classList.add("hidden");
+}
+$("btnSettings").addEventListener("click", openSettingsModal);
+$("btnSettingsClose").addEventListener("click", closeSettingsModal);
+$("btnSettingsDone").addEventListener("click", closeSettingsModal);
+$("settingsModal").addEventListener("click", e => { if (e.target === $("settingsModal")) closeSettingsModal(); });
+
+$("btnMcpToggle").addEventListener("click", async () => {
+  const a = api();
+  if (!a) { showToast("预览模式下未连接本地 MCP 服务"); return; }
+  const port = parseInt($("mcpPortInput").value || "18765", 10) || 18765;
+  const token = $("mcpTokenInput").value.trim();
+  const res = state.mcp.running
+    ? await a.stop_mcp_server()
+    : await a.start_mcp_server(port, token);
+  if (res && res.mcp) state.mcp = res.mcp;
+  renderMcpStatus();
+  if (res && !res.ok && res.error) showToast(res.error, true);
+  else showToast(state.mcp.running ? `本地 MCP 服务已启动 (${state.mcp.endpoint})` : "本地 MCP 服务已停止");
+});
+
+$("btnMcpApply").addEventListener("click", async () => {
+  const a = api();
+  if (!a || !a.update_mcp_settings) return;
+  const port = parseInt($("mcpPortInput").value || "18765", 10) || 18765;
+  const token = $("mcpTokenInput").value.trim();
+  const res = await a.update_mcp_settings({ port, auth_token: token, enabled: !!state.mcp.running });
+  if (res && res.mcp) state.mcp = res.mcp;
+  renderMcpStatus();
+  showToast(res && res.ok ? "MCP 配置已更新" : ((res && res.error) || "配置更新失败"), !(res && res.ok));
+});
+
+$("btnCopyMcpConfig").addEventListener("click", async () => {
+  const txt = $("mcpSnippetBox").textContent || "";
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast("已复制 MCP 客户端 JSON 配置");
+  } catch {
+    showToast("请手动选中上方 JSON 复制");
+  }
+});
+
+async function triggerFreezeSnapshot(pauseScript) {
+  const a = api();
+  if (!a || !a.capture_freeze_snapshot) { showToast("预览模式下不支持冻结快照"); return; }
+  const res = await a.capture_freeze_snapshot(state.versionTag, "", !!pauseScript, true, 50);
+  if (res && res.ok) {
+    syncHistoryCountBadge(state.historyCount + 1);
+    showToast(`冻结快照已保存 (${res.run_id})${res.paused_script ? " · 进程已挂起" : ""}`);
+  } else {
+    showToast((res && res.error) || "冻结快照失败", true);
+  }
+}
+$("btnSettingsFreeze").addEventListener("click", () => triggerFreezeSnapshot($("freezePauseCheck").checked));
 
 function loadDemoPreview() {
   const urlTheme = new URLSearchParams(location.search).get("theme");
   if (urlTheme) applyTheme(urlTheme);
   $("cwdInput").value = "C:\\Users\\masensen\\Desktop\\github_project";
   $("cmdInput").value = "python demo_stress_test.py --rounds 5 --interval 50ms";
+  $("versionTagInput").value = "v3.0.0-rc1";
+  state.versionTag = "v3.0.0-rc1";
   populatePorts(["COM11 · USB-SERIAL CH343", "COM4 · CP210x UART Bridge"]);
-  $("baudSelect").innerHTML = [9600, 115200, 460800, 921600].map(b => `<option ${b===115200?"selected":""}>${b}</option>`).join("");
+  const demoBauds = [9600, 115200, 460800, 921600].map(b => `<option value="${b}" ${b===115200?"selected":""}>${b}</option>`).join("");
+  $("baudSelect").innerHTML = demoBauds;
+  $("dualBaudSelect").innerHTML = demoBauds;
 
+  const baseMs = 1798180812000;
   const s = state.modes.script;
   s.status = "running";
   s.elapsed = "00:04:18.6";
@@ -3005,21 +4454,28 @@ function loadDemoPreview() {
   s.eta = "00:01:48";
   s.used_bytes = 248320;
   s.logs = [
-    { line_no: 1, timestamp: "14:40:12.104", stream: "system", text: "StressTerm 会话已启动 · 目标脚本: demo_stress_test.py (共 5 轮压测)", is_anomaly: false, matched_watches: [] },
-    { line_no: 2, timestamp: "14:40:12.418", stream: "stdout", text: "[01/50] 设备握手完成: CH343 (115200bps) latency=18.4ms qps=412 temp=44.2", is_anomaly: false, matched_watches: ["延迟(ms)"] },
-    { line_no: 3, timestamp: "14:40:13.092", stream: "stdout", text: "[12/50] 批量指令校验通过: crc=0x9A3F latency=24.1ms qps=438 temp=47.8", is_anomaly: false, matched_watches: ["延迟(ms)"] },
-    { line_no: 4, timestamp: "14:40:14.210", stream: "stdout", text: "[24/50] 长稳帧率采样正常: fps=59.8 latency=31.6ms qps=426 temp=52.3", is_anomaly: false, matched_watches: ["延迟(ms)"] },
-    { line_no: 5, timestamp: "14:40:15.887", stream: "stderr", text: "[31/50] ERROR: Timeout waiting for ACK on /v2/sync (latency=184.7ms, retry=1/3)", is_anomaly: true, anomaly_rule: "TIMEOUT", matched_watches: ["延迟(ms)"] },
-    { line_no: 6, timestamp: "14:40:16.104", stream: "stdout", text: "[32/50] 自动重试成功: 链路恢复正常 latency=29.2ms qps=419 temp=54.1", is_anomaly: false, matched_watches: ["延迟(ms)"] },
-    { line_no: 7, timestamp: "14:40:17.340", stream: "stdout", text: "[38/50] 内存驻留平稳: rss=142.6MB latency=27.8ms qps=431 temp=55.6", is_anomaly: false, matched_watches: ["延迟(ms)"] },
-    { line_no: 8, timestamp: "14:40:18.015", stream: "stdout", text: "[44/50] 写入完整性校验通过: blocks=2048/2048 latency=25.4ms qps=442 temp=56.1", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 1, timestamp: "14:40:12.104", ts_ms: baseMs + 104, stream: "system", text: "StressTerm 会话已启动 · 目标脚本: demo_stress_test.py (共 5 轮压测)", is_anomaly: false, matched_watches: [] },
+    { line_no: 2, timestamp: "14:40:12.418", ts_ms: baseMs + 418, stream: "stdout", text: "[01/50] 设备握手完成: CH343 (115200bps) latency=18.4ms qps=412 temp=44.2", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 3, timestamp: "14:40:13.092", ts_ms: baseMs + 1092, stream: "stdout", text: "[12/50] 批量指令校验通过: crc=0x9A3F latency=24.1ms qps=438 temp=47.8", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 4, timestamp: "14:40:14.210", ts_ms: baseMs + 2210, stream: "stdout", text: "[24/50] 长稳帧率采样正常: fps=59.8 latency=31.6ms qps=426 temp=52.3", is_anomaly: false, matched_watches: ["延迟(ms)"] },
+    { line_no: 5, timestamp: "14:40:15.887", ts_ms: baseMs + 3887, stream: "stderr", text: "[31/50] ERROR: Timeout waiting for ACK on /v2/sync (latency=184.7ms, retry=1/3)", is_anomaly: true, anomaly_rule: "TIMEOUT", matched_watches: ["延迟(ms)"] },
+    { line_no: 6, timestamp: "14:40:16.104", ts_ms: baseMs + 4104, stream: "stdout", text: "[32/50] 自动重试成功: 链路恢复正常 latency=29.2ms qps=419 temp=54.1", is_anomaly: false, matched_watches: ["延迟(ms)"] },
   ];
   s.anomalies = [s.logs[4]];
   s.watches = [
-    { name: "延迟(ms)", pattern: "latency", threshold: ">150", hits: 7, latest: "184.7", min: 18.4, max: 184.7, avg: 48.7, alert: true, history: [18.4, 24.1, 31.6, 184.7, 29.2, 27.8, 25.4] },
-    { name: "QPS", pattern: "qps", threshold: "", hits: 7, latest: "442", min: 412, max: 442, avg: 428.0, alert: false, history: [412, 438, 426, 419, 431, 442] },
-    { name: "温度(C)", pattern: "temp", threshold: ">85", hits: 7, latest: "56.1", min: 44.2, max: 56.1, avg: 51.7, alert: false, history: [44.2, 47.8, 52.3, 54.1, 55.6, 56.1] },
+    { name: "延迟(ms)", pattern: "latency", threshold: ">150", hits: 7, latest: "184.7", min: 18.4, max: 184.7, avg: 48.7, p50: 29.2, p95: 138.8, p99: 175.5, alert: true, history: [18.4, 24.1, 31.6, 184.7, 29.2, 27.8, 25.4] },
+    { name: "QPS", pattern: "qps", threshold: "", hits: 7, latest: "442", min: 412, max: 442, avg: 428.0, p50: 428.5, p95: 441.0, p99: 441.8, alert: false, history: [412, 438, 426, 419, 431, 442] },
+    { name: "温度(C)", pattern: "temp", threshold: ">85", hits: 7, latest: "56.1", min: 44.2, max: 56.1, avg: 51.7, p50: 52.3, p95: 55.9, p99: 56.0, alert: false, history: [44.2, 47.8, 52.3, 54.1, 55.6, 56.1] },
   ];
+  const ser = state.modes.serial;
+  ser.status = "running";
+  ser.logs = [
+    { line_no: 1, timestamp: "14:40:12.430", ts_ms: baseMs + 430, stream: "stdout", text: "[MCU] UART_READY baud=115200 volt=3305 temp=44.1", is_anomaly: false, matched_watches: [] },
+    { line_no: 2, timestamp: "14:40:15.862", ts_ms: baseMs + 3862, stream: "stderr", text: "[MCU] WARN: DMA RX FIFO overflow (drop=4B) -> retrying /v2/sync", is_anomaly: true, anomaly_rule: "ERROR", matched_watches: [] },
+    { line_no: 3, timestamp: "14:40:15.915", ts_ms: baseMs + 3915, stream: "stdout", text: "[MCU] SYNC_RECOVERED ack_seq=31", is_anomaly: false, matched_watches: [] },
+  ];
+  ser.anomalies = [ser.logs[1]];
+  renderMcpStatus();
   renderAll();
 }
 
@@ -3028,11 +4484,29 @@ let _dirtyRuntime = false;
 let _dirtyWatches = false;
 let _dirtyScheduler = false;
 let _dirtyMeta = false;
+let _dirtyDual = false;
+let _dirtyDualLogs = false;
 let _lastWatchRenderAt = 0;
 let _watchTrailingTimer = null;
 
 function flushFrame() {
   _rafScheduled = false;
+  if (state.mode === "dual") {
+    if (_dirtyDualLogs) {
+      _dirtyDualLogs = false;
+      renderDualLogs();
+      renderDualAnomalies();
+    }
+    if (_dirtyDual) {
+      _dirtyDual = false;
+      renderDualExpect();
+    }
+    if (_dirtyRuntime) {
+      _dirtyRuntime = false;
+      renderRuntime();
+    }
+    return;
+  }
   if (pendingRenderLogs.length) {
     const batch = pendingRenderLogs.splice(0, pendingRenderLogs.length);
     appendLogsIncremental(batch);
@@ -3109,6 +4583,8 @@ function ingestDelta(delta) {
         if (pendingRenderLogs.length > MAX_DOM_LINES) {
           pendingRenderLogs.splice(0, pendingRenderLogs.length - MAX_DOM_LINES);
         }
+      } else if (state.mode === "dual") {
+        _dirtyDualLogs = true;
       }
     }
     if (d.anomalies && d.anomalies.length) {
@@ -3116,9 +4592,18 @@ function ingestDelta(delta) {
       if (m.anomalies.length > 2000) m.anomalies.splice(0, m.anomalies.length - 2000);
       if (k === state.mode) {
         pendingRenderAnoms.push(...d.anomalies);
+      } else if (state.mode === "dual") {
+        _dirtyDualLogs = true;
       }
     }
     if (k === state.mode) _dirtyMeta = true;
+  }
+  if (delta.dual) {
+    state.dual = delta.dual;
+    _dirtyDual = true;
+  }
+  if (delta.history_count !== undefined) {
+    syncHistoryCountBadge(delta.history_count);
   }
   _dirtyRuntime = true;
   scheduleFrame();
@@ -3137,8 +4622,12 @@ async function bootPyWebView() {
   }
   $("verText").textContent = `v${init.version}`;
   $("cmdInput").value = init.command;
+  $("dualCmdInput").value = init.command;
   $("cwdInput").value = init.cwd;
   $("repeatInput").value = init.repeat;
+  state.versionTag = init.version_tag || "";
+  $("versionTagInput").value = state.versionTag;
+  $("dualVersionTag").value = state.versionTag;
   state.commandHistory = Array.isArray(init.command_history) ? init.command_history : [];
   state.taskProfiles = Array.isArray(init.task_profiles) ? init.task_profiles : [];
   renderCommandHistory();
@@ -3147,12 +4636,25 @@ async function bootPyWebView() {
     state.notifications = Object.assign({}, state.notifications, init.notifications);
   }
   syncNotifyIndicator();
+  if (init.dual && typeof init.dual === "object") {
+    state.dual = init.dual;
+    state.dualWindowMs = init.dual.window_ms || 500;
+    if ($("dualWindowSelect")) $("dualWindowSelect").value = String(state.dualWindowMs);
+  }
+  syncHistoryCountBadge(init.history_count || 0);
+  if (init.mcp && typeof init.mcp === "object") {
+    state.mcp = init.mcp;
+  }
+  renderMcpStatus();
   populatePorts(init.serial_ports, init.serial_port);
   const targetBaud = String(init.serial_baud || 115200);
   const baudList = init.baudrates.map(b => String(b));
   if (!baudList.includes(targetBaud)) baudList.push(targetBaud);
-  $("baudSelect").innerHTML = baudList.map(b => `<option value="${escapeHtml(b)}" ${b === targetBaud ? "selected" : ""}>${escapeHtml(b)}</option>`).join("");
+  const baudOpts = baudList.map(b => `<option value="${escapeHtml(b)}" ${b === targetBaud ? "selected" : ""}>${escapeHtml(b)}</option>`).join("");
+  $("baudSelect").innerHTML = baudOpts;
   $("baudSelect").value = targetBaud;
+  $("dualBaudSelect").innerHTML = baudOpts;
+  $("dualBaudSelect").value = targetBaud;
   if (init.serial_encoding) $("serialEncSelect").value = init.serial_encoding;
   if (init.serial_ending !== undefined && $("serialEndingSelect")) $("serialEndingSelect").value = init.serial_ending;
   if (typeof init.serial_dtr === "boolean") $("serialDtrCheck").checked = init.serial_dtr;

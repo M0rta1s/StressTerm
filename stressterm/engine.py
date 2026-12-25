@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 import os
 import queue
+import random
 import re
 import subprocess
 import sys
@@ -116,11 +117,13 @@ class LogEntry:
     is_anomaly: bool = False
     anomaly_rule: str = ""
     matched_watches: list[str] = field(default_factory=list)
+    ts_ms: int = 0
 
     def to_dict(self) -> dict:
         return {
             "line_no": self.line_no,
             "timestamp": self.timestamp,
+            "ts_ms": self.ts_ms,
             "stream": self.stream,
             "text": self.text,
             "is_anomaly": self.is_anomaly,
@@ -138,6 +141,7 @@ class LogEntry:
             is_anomaly=bool(data.get("is_anomaly", False)),
             anomaly_rule=str(data.get("anomaly_rule", "")),
             matched_watches=list(data.get("matched_watches", [])),
+            ts_ms=int(data.get("ts_ms", 0) or 0),
         )
 
 
@@ -278,9 +282,27 @@ def evaluate_threshold(value: float, expr: str) -> bool:
     return False
 
 
+def compute_percentile(values: list[float], pct: float) -> Optional[float]:
+    """Compute linear-interpolated percentile (0..100) from a list of floats."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    n = len(ordered)
+    if n == 1:
+        return float(ordered[0])
+    p = max(0.0, min(100.0, float(pct)))
+    pos = (n - 1) * (p / 100.0)
+    lo = int(pos)
+    hi = min(n - 1, lo + 1)
+    frac = pos - lo
+    return ordered[lo] + (ordered[hi] - ordered[lo]) * frac
+
+
 @dataclass
 class WatchRule:
     """Custom monitored keyword/metric entry."""
+
+    SAMPLE_RESERVOIR_MAX = 10000
 
     name: str
     pattern: str
@@ -303,6 +325,7 @@ class WatchRule:
 
     _compiled: Optional[re.Pattern[str]] = field(default=None, init=False, repr=False)
     _smart_num_re: Optional[re.Pattern[str]] = field(default=None, init=False, repr=False)
+    _samples: list[float] = field(default_factory=list, init=False, repr=False)
 
     def compile(self) -> None:
         if not self.pattern:
@@ -330,12 +353,35 @@ class WatchRule:
         self.alert_active = False
         self.last_line_no = 0
         self.history.clear()
+        self._samples.clear()
 
     @property
     def avg_val(self) -> Optional[float]:
         if self.num_count == 0:
             return None
         return self.sum_val / self.num_count
+
+    def percentiles(self) -> dict[str, Optional[float]]:
+        """Return P50/P95/P99 and mean over collected numeric samples."""
+        if not self._samples:
+            return {"p50": None, "p95": None, "p99": None, "mean": self.avg_val}
+        ordered = sorted(self._samples)
+        n = len(ordered)
+
+        def _interp(pct: float) -> float:
+            if n == 1:
+                return float(ordered[0])
+            pos = (n - 1) * (pct / 100.0)
+            lo = int(pos)
+            hi = min(n - 1, lo + 1)
+            return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
+
+        return {
+            "p50": round(_interp(50.0), 4),
+            "p95": round(_interp(95.0), 4),
+            "p99": round(_interp(99.0), 4),
+            "mean": round(self.avg_val, 4) if self.avg_val is not None else None,
+        }
 
     def process_line(self, text: str, line_no: int) -> bool:
         """Match against a line and update runtime metrics. Returns True if matched."""
@@ -371,6 +417,12 @@ class WatchRule:
                 self.sum_val += num
                 self.num_count += 1
                 self.history.append(num)
+                if len(self._samples) < self.SAMPLE_RESERVOIR_MAX:
+                    self._samples.append(num)
+                else:
+                    slot = random.randint(0, self.num_count - 1)
+                    if slot < self.SAMPLE_RESERVOIR_MAX:
+                        self._samples[slot] = num
                 self.alert_active = evaluate_threshold(num, self.threshold)
             except ValueError:
                 self.latest_num = None
@@ -417,9 +469,12 @@ class WatchRule:
         self.alert_active = bool(stats.get("alert_active", False))
         self.last_line_no = int(stats.get("last_line_no", 0))
         self.history.clear()
+        self._samples.clear()
         for val in stats.get("history", []):
             try:
-                self.history.append(float(val))
+                fval = float(val)
+                self.history.append(fval)
+                self._samples.append(fval)
             except (TypeError, ValueError):
                 pass
 
@@ -1135,3 +1190,9 @@ def format_duration(seconds: float) -> str:
 
 def now_timestamp() -> str:
     return datetime.now().strftime("%H:%M:%S.%f")[:-3]
+
+
+def now_timestamp_ms() -> tuple[str, int]:
+    """Return (HH:MM:SS.mmm, epoch_ms) captured from the exact same instant."""
+    now = datetime.now()
+    return now.strftime("%H:%M:%S.%f")[:-3], int(now.timestamp() * 1000)

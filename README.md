@@ -1,6 +1,6 @@
 # <img src="assets/stressterm.png" width="48" height="48" align="center" alt="Icon" /> StressTerm
 
-一个面向自动化脚本压测、嵌入式串口调试与长时间稳定性测试的现代桌面终端工具。**V2.0.4 基于原生 Windows Edge WebView2 桌面端（Apple / Claude / Obsidian 三套工作室主题实时热切换）**，在保留全部经过验证的 Python 底层引擎（脚本压测 CMD + 原生 Win32 重叠 I/O 串口 TERMINAL、1 GB 分段环形日志、进程树挂起断点续跑）的基础上，带来「白瓷外壳 × 黑曜石精密终端舞台」的高对比视觉体验、实时 SVG 词条趋势微折线图、单次脚本精准进度条与精密计时器、串口智能防乱码与多指令定时发送队列，以及顶栏 GitHub 仓库快捷入口；同时仍支持通过 `--legacy-tk` 回退至零依赖 Tkinter 界面。
+一个面向自动化脚本压测、嵌入式串口调试与长时间稳定性测试的现代桌面终端工具。**V3.0.0 基于原生 Windows Edge WebView2 桌面端（Apple / Claude / Obsidian 三套工作室主题实时热切换）**，在保留全部经过验证的 Python 底层引擎（脚本压测 CMD + 原生 Win32 重叠 I/O 串口 TERMINAL、1 GB 分段环形日志、进程树挂起断点续跑）的基础上，新增**软硬双流同屏与毫秒级因果联动（模块 A）**、**结构化 Run History & 基线对比与单文件交互式 HTML 报告（模块 B）**以及**本地可选 127.0.0.1 MCP Server（模块 C）**；同时仍支持通过 `--legacy-tk` 回退至零依赖 Tkinter 界面。
 
 [GitHub Releases 下载最新版](https://github.com/M0rta1s/StressTerm/releases)
 
@@ -10,6 +10,9 @@
 
 StressTerm 专为嵌入式联调、App 自动化压测（如 ADB/UiAutomator 稳定性脚本）、接口压力测试与长耗时批量脚本场景打造。常规终端在高速输出日志时，关键报错极易被瞬间刷屏淹没，且缺少指标统计与断点暂停能力。StressTerm 在同一界面中集成：
 
+- **软硬双流同屏 & 毫秒级因果联动（V3.0.0 新增）**：在「脚本压测 / 串口终端」之外新增**「双流联调」**模式，支持左右同屏与统一时间轴一键切换；双击任意一侧日志或异常自动高亮另一侧同一毫秒窗口（`±100ms` ~ `±5000ms` 可调）日志并标注 `Δms` 偏移；内置**跨通道 Expect 断言**（如 SCRIPT 命中触发词条后指定毫秒内 SERIAL 必须/禁止出现期望响应，超时自动记为 `CROSS_EXPECT_FAIL` 异常）
+- **Run History & 基线对比与交互式 HTML 报告（V3.0.0 新增）**：每次压测结束自动（或手动快照）落盘结构化摘要 JSON 至 `run_history/`（含版本标签、通过率、异常签名聚类、各监控词条 `P50 / P95 / P99` 与均值）；支持选择任意历史基线执行指标涨跌与异常增减对比（新增 / 已消除 / 频次变化），并支持一键导出零外部依赖的单文件交互式 HTML 报告（支持深浅切换、SVG 悬停趋势图与异常/日志实时搜索）
+- **本地可选 MCP Server（V3.0.0 新增）**：在「设置/MCP」弹窗中一键启停本地 MCP Streamable HTTP 服务（**默认关闭，强制仅绑定 `127.0.0.1`**，零第三方依赖），向外部 AI Agent 暴露启动预设压测、拉取遥测摘要、获取异常前后文及跨通道因果日志、串口收发等待、触发冻结快照、查询历史与基线对比等工具
 - 左侧主终端实时流式输出与 STDIN / 串口 TX 交互
 - **原生串口终端与智能防乱码（V2.0.1 增强）**：零第三方依赖枚举 COM 口与串口读写，支持最高 `3000000` bps 波特率、结束符（`\r\n` / `\n` / `\r` / `无`）、DTR/RTS 实时控制、UTF-8/GBK/ASCII/Latin-1 编码与 HEX 收发显示；UTF-8 模式下自动无损兼容 GBK 中文日志，遇到非文本/波特率错帧二进制流自动转为可读 HEX 安全展示并给出诊断提示
 - **定时发送指令（V2.0.1 WebView2 全面恢复）**：串口终端底部内置快捷定时发送条（间隔 ms / 次数 / RX·TX 实时字节统计）及可折叠「多指令定时队列」抽屉，支持**独立周期**与**顺序轮询**两种压测调度模式与配置持久化
@@ -25,6 +28,25 @@ StressTerm 专为嵌入式联调、App 自动化压测（如 ADB/UiAutomator 稳
 - 独立设置窗口（含个人 GitHub 主页入口）
 
 ## 当前功能
+
+### 软硬双流同屏与毫秒级因果联动（V3.0.0 新增）
+
+- **三模式实时切换与统一时间轴**：顶部新增「双流联调」工作模式（`SCRIPT + SERIAL` 并行运行），支持**左右同屏分栏**与**统一时间轴（按 `ts_ms` 毫秒时间戳归并排序）**一键切换，同时保留独立脚本与串口控制能力
+- **毫秒级因果联动**：双击任意一侧日志行或异常条目，自动检索并高亮对侧 `±window_ms` 窗口内的相关日志（默认 `±500ms`，支持 `±100ms` ~ `±5000ms` 实时滑块/输入调节），直观标注每条关联日志的精确 `Δms` 时间偏移及最近关联行
+- **跨通道 Expect 断言引擎**：支持自定义 `SCRIPT ↔ SERIAL` 双向因果断言规则（当触发通道命中关键词或正则后，在指定 `50ms ~ 300000ms` 超时窗口内，期望通道**必须出现**或**禁止出现**目标模式）；超时或违背约束时自动生成 `CROSS_EXPECT_FAIL` 异常并计入通过率统计，规则配置自动持久化
+
+### Run History、基线对比与交互式 HTML 报告（V3.0.0 新增）
+
+- **结构化 Run History 归档**：每次压测结束后自动落盘（亦支持在界面或 MCP 中随时触发快照 / 原子冻结快照）至 `run_history/run_<id>.json`（原子写入，默认保留最近 200 条记录），持久化版本标签（`version_tag`）、命令/预设、运行状态、耗时、通过率、跨通道 Expect 统计、异常聚类与指标分位汇总
+- **异常签名聚类与指标分位统计**：自动剥离日志中的动态时间戳、十六进制地址、UUID 与数字生成稳定签名并按异常簇聚合计数；词条监控引入蓄水池采样（上限 10,000 点）实时计算 `P50 / P95 / P99` 与均值
+- **Baseline Diff 基线对比**：可在历史记录面板中选择任意两条运行记录（如旧版本基线 vs 当前版本）执行结构化对比，清晰标出各项指标 `P50 / P95 / P99 / 均值` 涨跌幅度，以及异常簇的**新增 / 已消除 / 频次变化**
+- **单文件交互式 HTML 报告**：一键导出零外部依赖的自包含 `.html` 报告，内置深浅色主题切换、指标分位对比与 SVG 悬停趋势图、异常聚类卡片以及实时关键字搜索过滤，打开浏览器即可离线审阅与分享
+
+### 本地可选 MCP Server 与冻结快照（V3.0.0 新增）
+
+- **安全隔离、默认关闭**：在「设置 / MCP」弹窗中手动启停，零第三方依赖实现 Streamable HTTP JSON-RPC 2.0（协议版本 `2025-03-26`），强制仅绑定本机回环地址 `127.0.0.1`（默认端口 `18765`，端点 `http://127.0.0.1:18765/mcp` 及健康检查 `/health`），内置本机 `Origin` 白名单校验、2 MB 请求体限制与可选 Bearer Token 鉴权
+- **9 个内置 Agent 工具**：支持外部 AI Agent 自动化压测与排障闭环，包括 `list_profiles`、`start_preset_stress_test`、`control_stress_test`、`get_telemetry_summary`、`get_anomaly_context`、`serial_send_and_wait`、`capture_freeze_snapshot`、`list_run_history` 与 `diff_run_baseline`
+- **一键冻结快照**：支持在发现异常或关键现场时触发原子冻结快照（可选同时挂起子进程树），将当前遥测指标、异常上下文与近期日志固化为历史记录
 
 ### 异常自动保留
 
@@ -45,7 +67,7 @@ StressTerm 专为嵌入式联调、App 自动化压测（如 ADB/UiAutomator 稳
 
 - 可在运行前或运行中动态添加监控词条（普通关键字或带捕获组的正则表达式）
 - 添加普通关键字（如 `latency`、`qps`、`平均进入`）时，自动提取词条后的数值（兼容 `=`、`:` 或空格分隔）
-- 实时统计每个词条的：**当前值、命中次数、最小值 / 均值 / 最大值**，并支持切换 `.*` 正则开关与回车快速添加（自动校验正则合法性）
+- 实时统计每个词条的：**当前值、命中次数、最小值 / 均值 / 最大值**，并通过蓄水池采样（上限 10,000 点）自动计算 **`P50 / P95 / P99`** 分位数写入 Run History 与对比报告；支持切换 `.*` 正则开关与回车快速添加（自动校验正则合法性）
 - 支持配置告警阈值（如 `>150`、`<=10`、`!=0`），超限时自动标红提示；支持**行内编辑**名称/表达式/阈值且保留历史统计并实时重算告警状态
 - 点击趋势微折线图可打开 **120 点放大 SVG 趋势分析弹窗**（展示统计汇总、阈值红色虚线、采样点悬停读数，并支持一键在终端过滤该词条）；脚本与串口模式监控词条均自动持久化
 
@@ -94,27 +116,33 @@ StressTerm/
 │   ├── github-icon.svg      # 设置窗口 GitHub 矢量图标
 │   └── screenshot-main.png  # 主界面预览截图
 ├── stressterm/
-│   ├── __init__.py          # 版本信息（V2.0.4）
-│   ├── engine.py            # 日志引擎、异常检测、词条监控、过滤与进程流控制
+│   ├── __init__.py          # 版本信息（V3.0.0）
+│   ├── engine.py            # 日志引擎（含毫秒时间戳与 P50/P95/P99 分位采样）、异常检测、词条监控与进程流控制
+│   ├── dual_stream.py       # V3.0.0 模块 A：软硬双流毫秒级因果联动与跨通道 Expect 断言引擎
+│   ├── run_history.py       # V3.0.0 模块 B：Run History 落盘、异常聚类、Baseline Diff 与单文件交互式 HTML 报告
+│   ├── mcp_server.py        # V3.0.0 模块 C：零依赖本地可选 MCP Server（默认关闭，仅绑定 127.0.0.1）
 │   ├── notify_utils.py      # V2.0.4 零依赖 Windows 原生系统弹窗通知与防刷屏冷却引擎
 │   ├── proc_utils.py        # Windows 进程树挂起、恢复、句柄保活与终止工具
 │   ├── serial_utils.py      # 零依赖 Win32 串口驱动、智能防乱码解码、枚举与定时调度器
 │   ├── themes.py            # Apple / Claude / Obsidian 多主题色板定义
-│   ├── web_app.py           # V2.0.4 原生 WebView2 桌面端与引擎桥接层
+│   ├── web_app.py           # V3.0.0 原生 WebView2 桌面端与引擎桥接层
 │   ├── web_ui/
-│   │   └── index.html       # V2.0.4 现代 Apple / Claude / Obsidian 前端界面
+│   │   └── index.html       # V3.0.0 现代 Apple / Claude / Obsidian 前端界面（含双流联调/历史对比/MCP 设置）
 │   └── ui.py                # 经典 Tkinter 桌面界面（支持 --legacy-tk 回退）
 └── tests/
     ├── test_engine.py       # 核心引擎、进程挂起续跑与 UI 冒烟测试
     ├── test_serial.py       # 串口收发、HEX 编解码、定时调度与 UI 集成测试
     ├── test_themes.py       # 多主题切换与配置持久化测试
     ├── test_notify.py       # V2.0.4 系统弹窗通知策略与防刷屏冷却测试
-    └── test_web_bridge.py   # V2.0.4 WebView2 桥接层端到端测试
+    ├── test_web_bridge.py   # V3.0.0 WebView2 桥接层端到端测试
+    ├── test_dual_stream.py  # V3.0.0 模块 A：双流时间轴、毫秒级因果联动与跨通道 Expect 单测
+    ├── test_run_history.py  # V3.0.0 模块 B：Run History、P50/P95/P99、Baseline Diff 与 HTML 报告单测
+    └── test_mcp_server.py   # V3.0.0 模块 C：本地 MCP Server 协议、安全隔离与工具联动单测
 ```
 
 ## 本地运行
 
-环境要求：Python 3.10+（推荐 Python 3.12+ / 3.15），安装 `pywebview` 即可运行 V2.0.4 现代 WebView2 桌面端（Windows 10/11 已内置 Edge WebView2）：
+环境要求：Python 3.10+（推荐 Python 3.12+ / 3.15），安装 `pywebview` 即可运行 V3.0.0 现代 WebView2 桌面端（Windows 10/11 已内置 Edge WebView2）：
 
 ```bash
 pip install pywebview
@@ -134,10 +162,11 @@ python main.py --legacy-tk           # 使用经典 Tkinter 界面（零第三�
 python main.py --cwd "C:\path\to\scripts" --cmd "python .\app_stress_test.py" --autorun
 ```
 
-也可直接以串口模式启动并预填端口：
+也可直接以串口模式或双流联调模式启动并预填端口：
 
 ```bash
 python main.py --mode serial --port COM11
+python main.py --mode dual --port COM11
 ```
 
 ## 打包为 EXE
@@ -160,7 +189,8 @@ build_exe.bat
 
 程序会在同级目录自动读写配置与断点文件：
 
-- `stressterm_config.json`：命令历史、任务场景预设（`task_profiles`）、系统弹窗通知设置（`notifications`）、工作目录、异常规则、脚本/串口自定义词条、过滤条件、日志储存上限（`max_log_size_mb` / `max_log_entries`）与个人设置
+- `stressterm_config.json`：命令历史、版本标签（`version_tag`）、任务场景预设（`task_profiles`）、系统弹窗通知设置（`notifications`）、双流联动窗口与跨通道 Expect 规则（`dual`）、本地 MCP Server 配置（`mcp`）、工作目录、异常规则、脚本/串口自定义词条、过滤条件、日志储存上限（`max_log_size_mb` / `max_log_entries`）与个人设置
+- `run_history/`：结构化压测历史记录目录（每次运行结束或手动/冻结快照自动生成 `run_<id>.json`，用于基线对比与交互式 HTML 报告导出）
 - `serial_logs/`：关闭串口时自动保存的历史串口日志目录（可通过设置自定义路径）
 - `stressterm_session.json` & `.stressterm_session/`：暂停断点会话快照、输出流缓存与分段日志临时存储（正常停止或关闭应用时自动清理）
 

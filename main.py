@@ -10,7 +10,7 @@ def main() -> None:
     parser.add_argument("--cmd", default="", help="启动时预填的命令")
     parser.add_argument("--cwd", default="", help="启动时预填的工作目录")
     parser.add_argument("--autorun", action="store_true", help="启动后自动开始运行命令")
-    parser.add_argument("--mode", choices=["script", "serial"], default="", help="启动默认模式 (script 或 serial)")
+    parser.add_argument("--mode", choices=["script", "serial", "dual"], default="", help="启动默认模式 (script / serial / dual)")
     parser.add_argument("--port", default="", help="串口模式下预填串口号 (如 COM11)")
     parser.add_argument(
         "--theme",

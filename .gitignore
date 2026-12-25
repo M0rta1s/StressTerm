@@ -9,6 +9,7 @@ dist/
 # Runtime state & logs
 .stressterm_session/
 serial_logs/
+run_history/
 stressterm_session.json
 stressterm_config.json
 *.log
